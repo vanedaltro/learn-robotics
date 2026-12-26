@@ -1,4 +1,4 @@
-// Quando desligar os motores. Não conhece o controlador: vale para a rede, o LQR e o PID.
+// Quando desligar os motores. Não conhece o controlador: vale para a rede e os clássicos.
 //
 // O primeiro motivo fica guardado e os motores só voltam com um novo MSG_INICIO. O robô não religa sozinho.
 #pragma once

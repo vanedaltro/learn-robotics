@@ -24,7 +24,8 @@ from sim.real_env import (
     real_world,
 )
 from sim.real_ppo import RealSafeEnv
-from sim.real_train import DIFFERENT, RANGE, RealTeacher, varied
+from sim.real_train import DIFFERENT, RANGE, KnowingLQR, RealTeacher, holding, varied
+from sim.sensor_bench import radius
 
 
 def start(defects=Defects(), **robot):
@@ -120,6 +121,25 @@ class RealTest(unittest.TestCase):
 
         old = falls(lambda env: Teacher(env, distance=0.0125, effort=0.005, reach=0.04))
         self.assertLess(falls(RealTeacher), old)
+
+    def test_teacher_holds_the_robot_on_the_ramp_without_sliding_first(self):
+        """No equilíbrio da rampa, com erro zero, o torque pedido é o que segura o peso."""
+        env = RealTerrainEnv()
+        env.reset(seed=1, options=toughest(1, 1.0, "rampa"))
+        self.assertEqual(holding(env), (0.0, 0.0))  # ainda no plano
+        env.data.xpos[list(env.legs.wheel_body), 0] = 0.8
+        torque, tilt = holding(env)
+        self.assertEqual(np.sign([torque, tilt]).tolist(), [np.sign(env.scene.size)] * 2)
+        weight = env.model.body_mass.sum() * 9.81 * np.sin(np.radians(abs(env.scene.size)))
+        self.assertAlmostEqual(abs(torque), weight * radius / 2)
+
+    def test_teacher_is_softer_when_the_robot_answers_late(self):
+        def gain(delay):
+            env = start(Defects(delay=delay))
+            return KnowingLQR(env).firm(0.08)[0][0]
+
+        self.assertGreater(abs(gain(0)), 1.2 * abs(gain(9)))
+        self.assertEqual(gain(5), gain(9))
 
     def test_short_peaks_are_allowed_and_long_effort_falls_to_the_steady_torque(self):
         env, asked = start(), []

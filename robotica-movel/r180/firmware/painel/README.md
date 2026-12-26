@@ -28,7 +28,7 @@ Ao pilotar, clique nos botões ou use as teclas, com o terminal em foco:
 
 | Tecla | O que faz |
 |---|---|
-| 1, 2, 3 | rede, LQR ou PID |
+| 1, 2, 3, 4 | rede, LQR, PID ou MPC |
 | R | recomeça |
 | E | empurra por trás |
 | L | empurra para a esquerda |
@@ -45,16 +45,22 @@ Ao pilotar, clique nos botões ou use as teclas, com o terminal em foco:
 
 ![Por dentro do LQR e do PID](../imagens/por-dentro.png)
 
+- **MPC:** as barras são os 15 torques planejados para os próximos 120 ms. A verde é a que vai para as rodas agora, as laranja ainda vão mudar, e as vermelhas estão no limite do motor. Ao lado, onde o modelo acha que o robô estará e quanto estará inclinado.
+
+![Por dentro do MPC, logo depois de uma lombada](../imagens/por-dentro-mpc.png)
+
+*A lombada inclinou o robô. O plano usa a força máxima em cinco passos, para trazer o corpo de volta, e depois freia.*
+
 *Estas imagens foram feitas sem placa, com o mesmo código em C rodando no computador.*
 
-A placa só manda a decisão, para não gastar tempo. O quadro vem de uma cópia do mesmo código em C, no computador, que recebe as mesmas mensagens. A última linha diz se ela chegou à mesma ação da placa. Se não chegou, o programa gravado provavelmente é de outra versão. No LQR e no PID, o quadro mostra só o torque comum: o rumo e as pernas seguem uma conta à parte.
+A placa só manda a decisão, para não gastar tempo. O quadro vem de uma cópia do mesmo código em C, no computador, que recebe as mesmas mensagens. A última linha diz se ela chegou à mesma ação da placa. Se não chegou, o programa gravado provavelmente é de outra versão. Nos clássicos, o quadro mostra só o torque comum: o rumo e as pernas seguem uma conta à parte.
 
 ## Como ler os números
 
-- **Ciclo medido** é o tempo de relógio entre duas decisões: perto de 8 ms com a rede e de 4 ms com o LQR ou o PID.
+- **Ciclo medido** é o tempo de relógio entre duas decisões: perto de 8 ms com a rede e de 4 ms com os clássicos.
 - **Espera, em 8 ms** é quanto desse tempo a simulação ficou esperando a placa. Acima de 8 ms, ela atrasa.
 - **Erro médio** é a distância até o ponto pedido, como o robô a estima. **Esforço** é o torque eficaz das rodas: menor gasta menos bateria.
-- **O placar não é uma prova.** Cada controlador passou por onde você o levou. Para comparar, use o mesmo caminho com os três ou veja as provas sorteadas do plano.
+- **O placar não é uma prova.** Cada controlador passou por onde você o levou. Para comparar, use o mesmo caminho com todos ou veja as provas sorteadas do plano.
 - **MOTORES DESLIGADOS** aparece com o motivo quando a segurança da placa corta: `tombou`, `sensor` ou `atraso`. Só o tombo conta como queda do controlador.
 - **PLACA NÃO ENCONTRADA** aparece em vermelho quando a placa some. A simulação continua sem controlador, e esse tempo e essas quedas não entram no placar.
 

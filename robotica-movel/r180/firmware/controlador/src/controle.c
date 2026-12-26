@@ -167,16 +167,33 @@ void controle_entrada(const Controle *c, float entrada[CONTROLE_ENTRADAS]) {
     }
 }
 
-void controle_age(Controle *c, const float acao[CONTROLE_ACOES]) {
-    for (int i = 0; i < CONTROLE_ACOES; i++) c->acao[i] = limita(acao[i], -1, 1);
+void controle_age(Controle *c, const float acao[CONTROLE_ACOES], float pico) {
+    float topo = pico / TORQUE_MAX;
+    c->pico = pico;
+    c->acao[0] = limita(acao[0], -topo, topo);
+    for (int i = 1; i < CONTROLE_ACOES; i++) c->acao[i] = limita(acao[i], -1, 1);
+}
+
+// Com o motor frio vale o pico. Perto do limite de calor, desce aos poucos até o torque contínuo.
+static float torque_permitido(const Controle *c) {
+    float quente = TORQUE_FIRME + (TORQUE_PICO - TORQUE_FIRME) * limita((1 - c->calor) / 0.2f, 0, 1);
+    return fminf(c->pico, quente);
+}
+
+// O calor segue o quadrado do torque, como a corrente. É uma estimativa: a placa não mede temperatura.
+static void aquece(Controle *c, const float torque[2]) {
+    float maior = fmaxf(fabsf(torque[0]), fabsf(torque[1])) / TORQUE_FIRME;
+    c->calor += (maior * maior - c->calor) * PERIODO / AQUECE;
 }
 
 // O equilíbrio tem prioridade: o giro só usa o torque que sobra.
 void controle_atua(Controle *c, Comando *comando) {
-    float comum = TORQUE_MAX * c->acao[0], sobra = TORQUE_MAX - fabsf(comum);
+    float permitido = torque_permitido(c);
+    float comum = limita(TORQUE_MAX * c->acao[0], -permitido, permitido), sobra = permitido - fabsf(comum);
     float giro = limita(TORQUE_GIRO * c->acao[1], -sobra, sobra);
     comando->torque[0] = comum - giro;
     comando->torque[1] = comum + giro;
+    aquece(c, comando->torque);
     for (int i = 0; i < 2; i++) {
         float oposta = i == 0 ? c->acao[3] : -c->acao[3];
         float quer = limita(SERVO_MEIO + SERVO_METADE * (c->acao[2] + oposta), SERVO_SEGURO, SERVO_MAX);

@@ -6,7 +6,7 @@
 #include "classicos_dados.h"
 #include "conta.h"
 
-// O que os dois controladores olham, em relação ao pedido e na direção em que o robô aponta.
+// O que os controladores olham, em relação ao pedido e na direção em que o robô aponta.
 typedef struct {
     float posicao, velocidade, inclinacao, giro;
 } Estado;
@@ -90,5 +90,33 @@ void classicos_pid(Classicos *k, const Controle *c, float acao[CONTROLE_ACOES]) 
     k->parcelas[0] = PID_KP * (e.inclinacao - k->alvo);
     k->parcelas[1] = PID_KD * k->giro;
     anota(k, &e);
+    monta(c, k->parcelas[0] + k->parcelas[1], acao);
+}
+
+// O pedido chega em poucos instantes à frente. Entre dois deles, a velocidade vai em linha reta, como nas rampas do pedido.
+static void adianta(const Controle *c, float velocidades[MPC_PASSOS]) {
+    static const int PASSOS[CONTROLE_FUTURO] = {3, 6, 10, 15}; // 24, 48, 80 e 120 ms
+    const Pedido *p = &c->pedido;
+    float frente = cosf(c->erro[2]), antes = p->velocidade;
+    for (int i = 0, passo = 0; i < CONTROLE_FUTURO; i++) {
+        int largura = PASSOS[i] - passo;
+        for (int j = 1; j <= largura; j++)
+            velocidades[passo++] = frente * (antes + (p->futuro[i][0] - antes) * (float)j / (float)largura);
+        antes = p->futuro[i][0];
+    }
+}
+
+void classicos_mpc(Classicos *k, const Controle *c, float acao[CONTROLE_ACOES]) {
+    if (k->contagem == 0) {
+        Estado e = observa(c, controle_perna(c));
+        e.velocidade = c->velocidade; // o pedido de velocidade entra pelo plano
+        anota(k, &e);
+        adianta(c, k->velocidades);
+        mpc_planeja(&k->mpc, k->estado, k->velocidades);
+    }
+    k->contagem = (k->contagem + 1) % MPC_CADA;
+    k->soma = limita(k->soma + c->erro[0] * PERIODO, -MPC_SOMA_MAX, MPC_SOMA_MAX);
+    k->parcelas[0] = k->mpc.torques[0];
+    k->parcelas[1] = -MPC_KI * k->soma;
     monta(c, k->parcelas[0] + k->parcelas[1], acao);
 }

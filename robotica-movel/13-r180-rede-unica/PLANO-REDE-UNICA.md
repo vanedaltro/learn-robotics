@@ -462,6 +462,31 @@ No total, a rede nova empata com a anterior. Seiscentos robôs ainda eram poucos
 
 Os resultados de cada robô estão em `../r180/politicas/validacao_degrau.json` e `../r180/politicas/diagnostico_degrau.json`.
 
+### O professor corrigido
+
+Mesma receita, com o professor que segura melhor a posição e mais lombada: `corpo_imu_firme_0` a `_2` e `corpo_imu_firme_ppo_0` a `_2`. Validação em robôs novos, a partir de 1.018.000. Quedas, com as redes por semente:
+
+| Cena | Robôs | LQR | MPC preciso | MPC seguro | PID | PPO anterior | **PPO novo** |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| rampa | 600 | 15 | 33 | **11** | 111 | 13 / 21 / 15 | 21 / 24 / 21 |
+| lombada | 300 | 25 | 38 | 36 | 92 | 31 / 42 / 27 | 30 / 40 / 27 |
+| degrau | 600 | 24 | 20 | 28 | 112 | 27 / 32 / 27 | 28 / 30 / 21 |
+| meia rampa | 300 | 24 | 31 | 25 | 126 | **3 / 2 / 2** | 4 / 2 / 4 |
+| lateral | 300 | 15 | 14 | 13 | 34 | 15 / 14 / 16 | 17 / 17 / 19 |
+| plano | 300 | 0 | 3 | 1 | 34 | 0 / 0 / 0 | 1 / 1 / 0 |
+| 50% além | 300 | 62 | 119 | 68 | 200 | **43 / 53 / 48** | 56 / 67 / 56 |
+| **em 700, com peso igual** | | 48 | 77 | 54 | 199 | **37 / 46 / 38** | 44 / 51 / 42 |
+| **erro médio, em mm** | | 38,7 | 30,4 | 38,4 | 55,3 | 31,6 / 29,4 / 30,6 | **26,6 / 27,1 / 26,9** |
+
+O erro médio é o de quem não caiu, então os robôs não são os mesmos em cada coluna.
+
+- **A posição melhorou em todas as sementes.** Na rampa, a rede agora fica 6 a 8 mm mais perto do alvo que o MPC preciso.
+- **As quedas pioraram** contra a rede anterior: 165 robôs caíram só com a nova e 110 só com a anterior (p = 0,001). A piora está na rampa (p = 0,02) e nos obstáculos 50% maiores (p < 0,0001).
+- **A lombada não mudou**, mesmo com mais espaço no treino.
+- **Não passa no critério.** Na rampa, as três sementes caem mais que o MPC seguro. No empurrão lateral e nos 50% além, o MPC preciso fica mais perto do alvo.
+
+Parece uma troca: o professor mais firme deu uma rede mais precisa e menos tolerante. A placa continua com a `corpo_imu_degrau_ppo_2`. Os resultados estão em `../r180/politicas/validacao_firme.json`.
+
 ### Etapa 4 · Fazer o PPO funcionar
 
 Um teste por vez, em três sementes, partindo das redes da etapa 3. São **hipóteses**, na ordem em que eu tentaria:
@@ -474,11 +499,29 @@ Um teste por vez, em três sementes, partindo das redes da etapa 3. São **hipó
 | 1d | **testada, funcionou (tabelas acima)**: um professor que não caia mais que o LQR | o antigo caía três vezes mais no degrau e na lateral, e a rede copiava |
 | 1e | **testada, passou o LQR na validação, mas não na prova final**: o PPO a partir da imitação do professor novo | o PPO tinha reduzido as quedas da imitação anterior em 11% |
 | 1f | **testada, resolveu o degrau e piorou a lombada (tabelas acima)**: mais degraus e rampas grandes na imitação e no PPO | o professor cai 50 vezes no degrau em 1.800, e a imitação, 133; o degrau grande era 0,2% do treino |
-| 1g | **próxima**: medir o professor contra os dois MPC nas sete cenas e corrigir onde ele perder | a rede já empata com ele em quedas na rampa, e ali ele perde do MPC preciso em posição |
-| 1h | depois: devolver espaço à lombada, tirando do plano, com o professor corrigido | a lombada foi de 24,9% para 16,6% do treino e piorou; no plano, a rede não caiu nenhuma vez em 300 |
+| 1g | **feita**: professor medido contra os clássicos nas sete cenas e corrigido. Ele sabe o torque que segura o robô na rampa, é mais firme perto do equilíbrio e mais suave quando o robô responde com atraso | em 200 robôs novos por cena, nenhum rival ganha dele com clareza, nem em quedas nem em posição |
+| 1h | **testada, ganhou precisão e perdeu em quedas (tabela acima)**: imitação e PPO com o professor corrigido e mais lombada, tirada do plano | a lombada foi de 24,9% para 16,6% do treino e piorou; no plano, a rede não caiu nenhuma vez em 300 |
+| 1i | **próxima**: ensinar a rede a estimar atraso, atrito, força do motor e massa pelo próprio movimento | com esses números, a cópia do professor erra 9% menos; com mais neurônios, nada muda |
 | 2 | começar parte dos ensaios 0,5 a 1 s antes de uma queda gravada | quedas são raras, e o PPO vê poucas por atualização |
 | 3 | um limite de quedas separado da nota, em vez de um preço fixo | com um preço só, a rede troca quedas por milímetros |
 | 4 | centenas de robôs ao mesmo tempo, em GPU | hoje são 24, e a nota varia muito com o sorteio |
+
+### A rede é pequena demais?
+
+Não para copiar o professor. Oito redes aprenderam do zero com os mesmos 1.500 ensaios e foram medidas em outros 400, com duas sementes cada. O erro é a distância entre o torque da rede e o do professor.
+
+| Rede | Números | Erro contra a atual | Intervalo de 95% |
+|---|---:|---:|---:|
+| 2 × 64 | 23 mil | +3,2% | +2,0 a +4,6 |
+| 2 × 128 | 55 mil | +1,6% | +0,5 a +2,9 |
+| **2 × 256, a atual** | 143 mil | 0 | |
+| 2 × 512 | 417 mil | −0,3% | −1,2 a +0,7 |
+| 2 × 1024 | 1,36 milhão | −0,2% | −1,0 a +0,7 |
+| 3 × 256 | 209 mil | −0,5% | −1,3 a +0,4 |
+| 2 × 256, sabendo os defeitos do robô | 145 mil | **−9,0%** | −11,9 a −6,1 |
+| 2 × 512, sabendo os defeitos do robô | 421 mil | −8,2% | −11,0 a −5,4 |
+
+As duas últimas recebem oito números que o robô real não mede: motor com bateria, atraso, atrito, quanto dele é compensado, diferença entre os motores, massa e centro de massa. O que falta à rede é informação, não tamanho. O teste mede a cópia, não quedas, e não diz se o PPO usaria uma rede maior.
 
 A 4 exige portar o ambiente, então vem por último.
 
@@ -602,11 +645,26 @@ O controlador inteiro já roda no ESP32, em C: ele recebe as leituras dos sensor
 | limite | 8 ms |
 
 - **O C repete o Python.** As 296 entradas batem com as do treino, e o robô termina com o mesmo erro com a placa e com o C no computador.
-- **O LQR e o PID também estão na placa**, com os ajustes das provas. Dá para trocar com o robô andando.
+- **O LQR, o PID e o MPC também estão na placa**, com os ajustes das provas. Dá para trocar com o robô andando.
 - **O simulador espera a placa.** Este teste prova as contas e o tempo delas, e não o que acontece quando uma resposta atrasa.
 - **Pelo Wi-Fi funciona, mas não em tempo real.** A espera média foi de 19 ms com a rede, quase toda no caminho até o roteador e dele até a placa.
 
-**O que falta:** medir no S3, que tem instruções vetoriais e deve ser mais rápido, e com a IMU e os encoders ligados. Também não testei a rede quantizada com os defeitos da seção 4.
+#### A rede do PPO na placa
+
+A placa agora usa a `corpo_imu_degrau_ppo_2` no lugar da `corpo_imu_pernas_1`. Das três sementes, é a mais equilibrada: empata em quedas com a 0 e erra 4 mm menos na rampa. Medi em 60 robôs já gastos por cena, no robô com defeitos. Quedas em rampa, lombada, degrau e lateral:
+
+| Versão | Quedas |
+|---|---:|
+| 32 bits, com pico de 35 mN·m | 1, 5, 3, 5 |
+| 8 bits, com pico de 35 mN·m | 2, 6, 3, 4 |
+| 8 bits, cortada em 25 mN·m | **18, 24**, 5, 8 |
+| a anterior, 8 bits, cortada em 25 mN·m | 11, 28, 5, 3 |
+
+- **O pico precisa ir junto.** A placa cortava o torque em 25 mN·m, e a rede treinou com picos de 35. O C passou a estimar o calor do motor com a mesma conta da simulação.
+- **Os 8 bits custam precisão, não quedas:** o controlador inteiro em C caiu 13 vezes em 240, contra 12 da rede exata, e ficou cerca de 3 mm mais longe do alvo.
+- **O calor é estimado pelo torque.** Os 35 mN·m, os 21 contínuos e os 4 s são hipóteses. É preciso medir no motor antes de ligar as rodas. A conta recomeça do frio a cada início.
+
+**O que falta:** medir no S3, que tem instruções vetoriais e deve ser mais rápido, e com a IMU e os encoders ligados.
 
 Para repetir: `python -m sim.quantize` mostra o erro das ações em segundos. Com `quedas` leva uns 7 minutos e com `confirma`, uns 4. Os dois só rodam o que falta em `../r180/politicas/quantizacao*.json`.
 
@@ -623,8 +681,8 @@ Para repetir: `python -m sim.quantize` mostra o erro das ações em segundos. Co
 | Uso | Gastas | Próxima livre |
 |---|---|---|
 | Prova final | 2.000.000 a 8.000.000, uma por milhão, e 9.000.000 a 9.001.799 | **9.100.000**, porque a partir de 10.000.000 são robôs de treino |
-| Validação | 1.000.000 a 1.005.679, 1.006.000 a 1.006.059 e 1.009.000 a 1.009.059 para escolher o PPO da âncora, 1.007.000 a 1.007.099, 1.008.000 a 1.008.139, 1.010.000 a 1.010.099, 1.011.000 a 1.011.059, 1.012.000 a 1.012.099, 1.013.000 a 1.013.099, 1.014.000 a 1.014.099, 1.015.000 a 1.015.099, 1.016.000 a 1.016.099 e 1.017.000 a 1.017.599 | **1.018.000** |
-| Treino, em blocos de 10 milhões | blocos até 152 e de 160 a 165 | **bloco 166** |
+| Validação | 1.000.000 a 1.005.679, 1.006.000 a 1.006.059 e 1.009.000 a 1.009.059 para escolher o PPO da âncora, 1.007.000 a 1.007.099, 1.008.000 a 1.008.139, 1.010.000 a 1.010.099, 1.011.000 a 1.011.059, 1.012.000 a 1.012.099, 1.013.000 a 1.013.099, 1.014.000 a 1.014.099, 1.015.000 a 1.015.099, 1.016.000 a 1.016.099, 1.017.000 a 1.017.599 e 1.018.000 a 1.018.599 | **1.019.000** |
+| Treino, em blocos de 10 milhões | blocos até 152 e de 160 a 168 | **bloco 169** |
 
 ## 7 · Repetir a rede atual
 

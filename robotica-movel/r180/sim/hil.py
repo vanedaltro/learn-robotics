@@ -16,12 +16,13 @@ import time
 
 import numpy as np
 
-from .body_env import FALL, MAX_SPEED, MAX_TURN, draw_body, draw_plan
+from .body_env import FALL, LIMIT, MAX_SPEED, MAX_TURN, draw_body, draw_plan
 from .body_terrain import HARDEST
 from .imu_env import StudentEnv, StudentTerrainEnv
 from .imu_exam import toughest
 from .placa import CONTROLLERS, HALTS, NETWORK, Local, Usb, Wifi
 from .prioridade import hurry
+from .real_env import PEAK
 from .rl_env import TICKS, period
 
 PANEL = "127.0.0.1", 5180
@@ -31,6 +32,8 @@ REPORT = 4  # decisões por mensagem ao painel: 31 por segundo
 
 class Commanded:
     """Vai na frente de um ambiente. Guarda o que os sensores leram e aplica os comandos que a placa mandou."""
+
+    PEAK = PEAK / LIMIT  # a rede da placa pede picos. O limite quem aplica é o firmware
 
     def _start(self):
         self.felt_now, self.readings = np.zeros(3), []
@@ -116,7 +119,18 @@ def inside(board, reply):
     same = copy is board or (copy.last is not None and np.allclose(copy.last.action, reply.action, atol=0.01))
     if reply.controller == NETWORK:
         return dict(confere=bool(same), entrada=shade(copy.inputs()), camadas=[shade(row) for row in copy.neurons()])
+    if CONTROLLERS[reply.controller] == "MPC":
+        return dict(confere=bool(same), plano=foresight(copy))
     return dict(confere=bool(same), conta=copy.classic().tolist())
+
+
+def foresight(copy):
+    """O que o MPC planeja para os próximos 120 ms, em N·m, m e rad. A posição conta a partir do ponto pedido agora."""
+    (plan, total, rounds), steps = copy.plan()
+    torque, wanted, position, _, lean, _ = steps.T
+    now = copy.classic()
+    return dict(torques=torque.tolist(), soma=total, voltas=int(rounds), agora=[now[0], now[2]],
+                posicao=position.tolist(), pedido=(np.cumsum(wanted) * DECISION).tolist(), inclinacao=lean.tolist())
 
 
 def who(reply):

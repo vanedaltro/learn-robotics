@@ -73,7 +73,7 @@ static void camada(const uint8_t *pesos, const int32_t *desvios, const int16_t *
     }
 }
 
-static float limita(float x) { return x > 1 ? 1 : x < -1 ? -1 : x; }
+static float limita(float x, float topo) { return x > topo ? topo : x < -topo ? -topo : x; }
 
 static int16_t oculta1[OCULTA] __attribute__((aligned(4))), oculta2[OCULTA];
 
@@ -89,6 +89,6 @@ void rede_inteira(const Rede *rede, const float *entrada, float *acao) {
     for (int i = 0; i < ACOES; i++) {
         int64_t total = DESVIOS3[i];
         for (int j = 0; j < OCULTA; j++) total += (int32_t)PESOS3[i * OCULTA + j] * oculta2[j];
-        acao[i] = limita(ldexpf((float)total, CONTA3_PASSO));
+        acao[i] = limita(ldexpf((float)total, CONTA3_PASSO), i == 0 ? ACAO_PICO : 1);
     }
 }

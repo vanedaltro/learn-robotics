@@ -18,7 +18,7 @@ flowchart LR
         painel -- "comandos" --> mujoco
     end
     subgraph esp32["ESP32, em C"]
-        estima["Estima velocidade<br/>e posição"] --> decide{"Rede, LQR<br/>ou PID"} --> comanda["Limita e comanda"]
+        estima["Estima velocidade<br/>e posição"] --> decide{"Rede, LQR,<br/>PID ou MPC"} --> comanda["Limita e comanda"]
     end
     mujoco -- "sensores e pedido<br/>USB ou Wi-Fi" --> estima
     comanda -- "torque das rodas<br/>e ângulo dos servos" --> mujoco
@@ -56,7 +56,7 @@ cd firmware/painel && cargo run --release
 
 ![O painel com as entradas, as saídas, o mapa, os neurônios da rede e o placar](imagens/painel.png)
 
-O quadro **Por dentro** mostra a conta de quem está no comando: os neurônios da rede, as parcelas do LQR ou os dois laços do PID. A tecla G troca esse quadro pelos gráficos.
+O quadro **Por dentro** mostra a conta de quem está no comando: os neurônios da rede, as parcelas do LQR, os dois laços do PID ou o plano do MPC. A tecla G troca esse quadro pelos gráficos.
 
 O painel também manda: troca o controlador, recomeça e empurra o robô, com o mouse ou o teclado. Veja o [guia do painel](painel/).
 
@@ -71,7 +71,7 @@ python -m sim.pilotar --usb
 | direcional esquerdo | W S A D | anda e gira |
 | gatilhos | E Q | sobe e desce as pernas |
 | direcional direito | | gira a câmera |
-| Y | 1, 2 ou 3 | troca o controlador: rede, LQR ou PID |
+| Y | 1, 2, 3 ou 4 | troca o controlador: rede, LQR, PID ou MPC |
 | A | R | recomeça |
 | X | espaço | empurra por trás, 2 N por 0,1 s |
 | B | | empurra para a esquerda |
@@ -106,21 +106,29 @@ O controle só vale depois de passar com os direcionais no centro. Testado com o
 
 **Sem pilotar**, `python -m sim.hil --usb --cena rampa --ensaios 5` repete os ensaios sorteados das provas. Com `--rapido`, sem esperar o relógio.
 
-## Rede, LQR ou PID
+## Rede, LQR, PID ou MPC
 
-Os três estão gravados na placa e recebem as mesmas leituras, a mesma velocidade e a mesma posição estimadas. Dá para trocar com o robô andando. O LQR e o PID têm os ajustes das provas e decidem a cada 4 ms; a rede, a cada 8 ms. O nome no painel vem da resposta da placa.
+Os quatro estão gravados na placa e recebem as mesmas leituras, a mesma velocidade e a mesma posição estimadas. Dá para trocar com o robô andando. Os clássicos têm os ajustes das provas e decidem a cada 4 ms; a rede, a cada 8 ms. O MPC replaneja a cada 8 ms e corrige o erro acumulado a cada 4.
+
+A rede é a `corpo_imu_degrau_ppo_2`, em 8 bits. Ela treinou com picos de 35 mN·m e pode pedi-los com o motor frio. O controlador estima o calor pelo torque e, perto do limite, desce até 21 mN·m, o que o motor aguenta sem parar. Os clássicos ficam em 25 mN·m, o limite em que foram ajustados. Por isso o placar do painel não compara a rede e os clássicos em pé de igualdade.
+
+| Na placa, pela USB, no robô com defeitos | Rede | MPC |
+|---|---:|---:|
+| conta, em média | 3,0 ms | 0,2 ms |
+| conta, pior caso | 3,5 ms | 1,0 ms |
+| ciclo de decisão | 8 ms | 4 ms | O nome no painel vem da resposta da placa.
 
 Quedas em 10 travessias do parque com cada um, no acelerador máximo, com o C no computador:
 
-| Obstáculo | rede | LQR | PID |
-|---|---:|---:|---:|
-| rampas de 10° e 15° | 0 | 0 | 0 |
-| piso irregular | 0 | 0 | 0 |
-| lombadas, de ré | 0 | 0 | **10** |
-| degrau, de ré | 0 | 0 | 0 |
-| meia rampa e piso inclinado, de ré | 0 | 0 | 0 |
+| Obstáculo | rede | LQR | PID | MPC |
+|---|---:|---:|---:|---:|
+| rampas de 10° e 15° | 0 | 0 | 0 | 0 |
+| piso irregular | 0 | 0 | 0 | 0 |
+| lombadas, de ré | 0 | 0 | **10** | 0 |
+| degrau, de ré | 0 | 0 | 0 | 0 |
+| meia rampa e piso inclinado, de ré | 0 | 0 | 0 | 0 |
 
-O PID cai na lombada de 12 mm, e a versão em Python cai no mesmo lugar. **Isto não é uma prova:** é sempre o robô do projeto, e só o ruído dos sensores muda. O PID também foi ajustado sem o acelerômetro, e o LQR, com ele. A comparação de verdade, com centenas de robôs diferentes, está no [caderno 26](../../13-r180-rede-unica/26-segurar-as-pernas.ipynb) e só tem a rede, o LQR e o MPC.
+O PID cai na lombada de 12 mm, e a versão em Python cai no mesmo lugar. **Isto não é uma prova:** é sempre o robô do projeto, e só o ruído dos sensores muda. O PID também foi ajustado sem o acelerômetro, e o LQR, com ele. A comparação de verdade, com centenas de robôs diferentes, está no [caderno 26](../../13-r180-rede-unica/26-segurar-as-pernas.ipynb) e tem a rede, o LQR e o MPC.
 
 Para começar já com um deles: `--controlador LQR`.
 
@@ -147,11 +155,11 @@ Só existe no macOS, e `--rapido` não usa. A folga continua pequena: a espera n
 
 Com a placa no comando e o acelerador no máximo, o robô atravessou os dez obstáculos do parque sem cair, **uma vez cada um**. É uma demonstração, e não uma prova: as provas usam centenas de robôs diferentes.
 
-Com as mesmas mensagens, a placa e o computador dão a mesma resposta, até a sexta casa, com os três controladores. Um ensaio inteiro do LQR na rampa ainda pode terminar alguns milímetros diferente: mudar o torque em um milionésimo já faz isso.
+Com as mesmas mensagens, a placa e o computador dão a mesma resposta, até a sexta casa, com a rede, o LQR e o PID. Um ensaio inteiro do LQR na rampa ainda pode terminar alguns milímetros diferente: mudar o torque em um milionésimo já faz isso.
 
 ## Pelo Wi-Fi
 
-Funciona com os três controladores, e o ensaio da rampa terminou com o mesmo erro da USB. Mas é lento. Um ensaio de cada, com o computador também no Wi-Fi e uma rede mesh doméstica:
+Funciona com a rede, o LQR e o PID, e o ensaio da rampa terminou com o mesmo erro da USB. Mas é lento. Um ensaio de cada, com o computador também no Wi-Fi e uma rede mesh doméstica:
 
 | Espera em 8 ms de simulação | Média | Pior caso | Repetidas em 1.000 decisões |
 |---|---:|---:|---:|
