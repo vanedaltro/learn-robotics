@@ -7,7 +7,7 @@ pub struct Estado {
     pub placa: String,
     /// Falso enquanto a simulação anda sem a placa.
     pub conectada: bool,
-    /// Quem a placa disse que decidiu: rede, LQR, PID ou MPC. Sem placa, nenhum.
+    /// Quem a placa disse que decidiu: rede, LQR, PID, MPC ou NMPC. Sem placa, nenhum.
     pub controlador: String,
     /// Por que a placa desligou os motores: tombou, sensor ou atraso. Vazio se estão ligados.
     pub parada: String,
@@ -18,8 +18,8 @@ pub struct Estado {
     pub semente: u64,
     pub ensaio: u32,
     pub ensaios: u32,
-    /// Rede, LQR, PID e MPC, nesta ordem.
-    pub placar: [Pontos; 4],
+    /// Rede, LQR, PID, MPC e NMPC, nesta ordem.
+    pub placar: [Pontos; 5],
     /// Vazio nas cenas sem mapa.
     pub mapa: Vec<Obstaculo>,
     /// Onde o robô está de verdade: x e y em m e rumo em rad.
@@ -59,11 +59,11 @@ pub struct Dentro {
     pub camadas: Vec<Vec<i8>>,
     /// LQR ou PID: dez números em m, rad, s e N·m, na ordem de `computador_classico`, em `controlador/computador.c`.
     pub conta: Vec<f64>,
-    /// Só com o MPC no comando.
+    /// Só com o MPC ou o NMPC no comando.
     pub plano: Option<Plano>,
 }
 
-/// O que o MPC planeja para os próximos 120 ms, um valor a cada 8 ms, em N·m, m e rad.
+/// O que o MPC ou o NMPC planeja para os próximos 120 ms, um valor a cada 8 ms, em N·m, m e rad.
 #[derive(Clone, Debug, Default, Deserialize)]
 pub struct Plano {
     pub torques: Vec<f64>,
@@ -71,6 +71,10 @@ pub struct Plano {
     pub soma: f64,
     /// Voltas da busca. Zero: nenhum torque chegou ao limite.
     pub voltas: u32,
+    /// O maior torque que o plano pode usar.
+    pub limite: f64,
+    /// A força em N e o momento em N·m que o NMPC acha que faltam no modelo dele. No MPC são zero.
+    pub falta: [f64; 2],
     /// Posição e inclinação medidas agora.
     pub agora: [f64; 2],
     /// Onde o modelo acha que o robô estará. Conta a partir do ponto pedido agora, como o pedido.
@@ -128,7 +132,8 @@ pub const EXEMPLO: &str = r#"{
     "cena": "rampa", "semente": 7, "ensaio": 2, "ensaios": 5, "caiu": false, "parada": "",
     "placar": [{"tempo": 60.0, "quedas": 1, "erro": 12.5, "esforco": 2.5}, {"tempo": 30.0, "quedas": 0, "erro": 20.0,
                "esforco": 4.0}, {"tempo": 0.0, "quedas": 2, "erro": 0.0, "esforco": 0.0},
-               {"tempo": 10.0, "quedas": 0, "erro": 15.0, "esforco": 3.0}],
+               {"tempo": 10.0, "quedas": 0, "erro": 15.0, "esforco": 3.0},
+               {"tempo": 5.0, "quedas": 0, "erro": 14.0, "esforco": 3.5}],
     "mapa": [{"cor": [72, 187, 120], "x": [0.8, 2.3], "y": [-0.4, 0.4]}], "pose": [0.0, 0.0, 0.0],
     "tempo": 3.2, "duracao": 8.0,
     "entradas": {"inclinacao": 2.5, "giro": -11.0, "rolagem": 0.4, "giro_rolagem": 1.0, "rumo": -3.0,

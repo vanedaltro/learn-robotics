@@ -29,12 +29,14 @@ static void pensa(Sessao *s) {
     case CONTROLADOR_LQR: classicos_lqr(&s->classicos, &s->controle, acao); break;
     case CONTROLADOR_PID: classicos_pid(&s->classicos, &s->controle, acao); break;
     case CONTROLADOR_MPC: classicos_mpc(&s->classicos, &s->controle, acao); break;
+    case CONTROLADOR_NMPC: classicos_nmpc(&s->classicos, &s->controle, acao); break;
     default:
         controle_entrada(&s->controle, entrada);
         rede_inteira(&s->rede, entrada, acao);
     }
-    // A rede treinou com picos curtos. Os clássicos ficam no limite em que foram ajustados
-    controle_age(&s->controle, acao, s->saida.controlador == CONTROLADOR_REDE ? TORQUE_PICO : TORQUE_MAX);
+    // A rede e o NMPC foram ajustados com picos curtos. Os outros ficam no limite em que foram ajustados
+    bool picos = s->saida.controlador == CONTROLADOR_REDE || s->saida.controlador == CONTROLADOR_NMPC;
+    controle_age(&s->controle, acao, picos ? TORQUE_PICO : TORQUE_MAX);
     memcpy(s->saida.acao, s->controle.acao, sizeof s->saida.acao);
 }
 

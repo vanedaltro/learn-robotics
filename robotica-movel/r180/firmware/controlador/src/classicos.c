@@ -37,7 +37,7 @@ static float vira(const Controle *c) {
 }
 
 static void monta(const Controle *c, float torque, float acao[CONTROLE_ACOES]) {
-    acao[0] = limita(torque / TORQUE_MAX, -1, 1);
+    acao[0] = torque / TORQUE_MAX; // controle_age aplica o limite
     acao[1] = vira(c) / TORQUE_GIRO;
     acao[2] = (controle_servo(c->pedido.perna) - SERVO_MEIO) / SERVO_METADE;
     acao[3] = 0;
@@ -106,17 +106,41 @@ static void adianta(const Controle *c, float velocidades[MPC_PASSOS]) {
     }
 }
 
+static void soma_erro(Classicos *k, const Controle *c) {
+    k->soma = limita(k->soma + c->erro[0] * PERIODO, -MPC_SOMA_MAX, MPC_SOMA_MAX);
+}
+
+static void observa_mpc(Classicos *k, const Controle *c) {
+    Estado e = observa(c, controle_perna(c));
+    e.velocidade = c->velocidade; // o pedido de velocidade entra pelo plano
+    anota(k, &e);
+}
+
 void classicos_mpc(Classicos *k, const Controle *c, float acao[CONTROLE_ACOES]) {
     if (k->contagem == 0) {
-        Estado e = observa(c, controle_perna(c));
-        e.velocidade = c->velocidade; // o pedido de velocidade entra pelo plano
-        anota(k, &e);
+        observa_mpc(k, c);
         adianta(c, k->velocidades);
         mpc_planeja(&k->mpc, k->estado, k->velocidades);
     }
     k->contagem = (k->contagem + 1) % MPC_CADA;
-    k->soma = limita(k->soma + c->erro[0] * PERIODO, -MPC_SOMA_MAX, MPC_SOMA_MAX);
+    soma_erro(k, c);
     k->parcelas[0] = k->mpc.torques[0];
     k->parcelas[1] = -MPC_KI * k->soma;
     monta(c, k->parcelas[0] + k->parcelas[1], acao);
+}
+
+void classicos_nmpc(Classicos *k, const Controle *c, float acao[CONTROLE_ACOES]) {
+    observa_mpc(k, c);
+    nmpc_observa(&k->nmpc, k->estado);
+    if (k->contagem == 0) {
+        adianta(c, k->velocidades);
+        nmpc_planeja(&k->nmpc, k->estado, c->pedido.velocidade * cosf(c->erro[2]), k->velocidades);
+    }
+    k->contagem = (k->contagem + 1) % MPC_CADA;
+    soma_erro(k, c);
+    k->parcelas[0] = k->nmpc.torques[0];
+    k->parcelas[1] = -NMPC_KI * k->soma;
+    float torque = limita(k->parcelas[0] + k->parcelas[1], -TORQUE_PICO, TORQUE_PICO);
+    nmpc_enviou(&k->nmpc, torque);
+    monta(c, torque, acao);
 }

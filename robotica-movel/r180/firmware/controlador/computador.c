@@ -33,7 +33,7 @@ void computador_neuronios(float primeira[OCULTA], float segunda[OCULTA]) {
     rede_neuronios(1, segunda);
 }
 
-// A conta do clássico na última decisão: estado (4), soma (1) e parcelas (5) do LQR e do MPC; velocidade pedida, inclinação
+// A conta do clássico na última decisão: estado (4), soma (1) e parcelas (5) do LQR e dos MPCs; velocidade pedida, inclinação
 // proporcional, integral e pedida, estado (4) e parcelas (2) do PID.
 void computador_classico(float conta[10]) {
     const Classicos *k = &sessao.classicos;
@@ -48,15 +48,22 @@ void computador_classico(float conta[10]) {
     }
 }
 
-// O plano do MPC na última decisão: torque do plano, torque da soma e voltas da busca; depois, para cada passo, o torque,
-// a velocidade pedida e o estado previsto (4).
-void computador_mpc(float resumo[3], float passos[MPC_PASSOS][2 + MPC_ESTADOS]) {
+// O plano do MPC ou do NMPC na última decisão. resumo: torque do plano, torque da soma, voltas da busca, limite do torque,
+// e a força e o momento que o NMPC estima. passos, um por linha: o torque, a velocidade pedida e o estado previsto (4).
+void computador_plano(float resumo[6], float passos[MPC_PASSOS][2 + MPC_ESTADOS]) {
     const Classicos *k = &sessao.classicos;
+    const bool nao_linear = sessao.saida.controlador == CONTROLADOR_NMPC;
+    const float *torques = nao_linear ? k->nmpc.torques : k->mpc.torques;
     float previsto[MPC_PASSOS][MPC_ESTADOS];
-    mpc_preve(&k->mpc, k->estado, previsto);
-    memcpy(resumo, (float[]){k->parcelas[0], k->parcelas[1], (float)k->mpc.voltas}, 3 * sizeof(float));
+    if (nao_linear)
+        nmpc_preve(&k->nmpc, k->estado, previsto);
+    else
+        mpc_preve(&k->mpc, k->estado, previsto);
+    int voltas = nao_linear ? k->nmpc.voltas : k->mpc.voltas;
+    memcpy(resumo, (float[]){k->parcelas[0], k->parcelas[1], (float)voltas, sessao.controle.pico, k->nmpc.forca,
+                             k->nmpc.momento}, 6 * sizeof(float));
     for (int i = 0; i < MPC_PASSOS; i++) {
-        passos[i][0] = k->mpc.torques[i];
+        passos[i][0] = torques[i];
         passos[i][1] = k->velocidades[i];
         memcpy(passos[i] + 2, previsto[i], sizeof previsto[i]);
     }

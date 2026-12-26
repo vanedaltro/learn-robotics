@@ -3,7 +3,8 @@
 python -m sim.export_c     # menos de 1 minuto
 
 Grava em firmware/controlador/src os pesos (rede_dados.h), as medidas do robô (controle_dados.h),
-os ganhos do LQR e do PID (classicos_dados.h) e as matrizes do MPC (mpc_dados.h).
+os ganhos do LQR e do PID (classicos_dados.h), as matrizes do MPC (mpc_dados.h) e o modelo do não linear
+(nmpc_dados.h).
 Em firmware/rede_esp32/src vai a rede original em 32 bits, com entradas e respostas certas, para o teste de tempo.
 """
 
@@ -13,11 +14,13 @@ import numpy as np
 
 from . import imu_env, legs
 from .arena import HORIZON, PLAN_PERIOD
+from .aware_mpc import MOST, SWING
 from .body_bench import controller
 from .body_env import HALF, MAX_SPEED, MAX_TURN, MIDDLE, SAFE, SLEW, SMOOTH, TURN
 from .imu_exam import LQR
 from .memory_env import SPAN
 from .model import ROOT
+from .mpc import D, b, g
 from .quantize import CASES, FINALIST, Quantized, exponents, layers, recordings, signals
 from .real_env import HEATING, PEAK, STEADY, real_world
 from .rl_env import LIMIT, TICKS
@@ -31,6 +34,7 @@ BOARD = "corpo_imu_degrau_ppo_2"  # a rede da placa, a mais equilibrada das trê
 SCENES = "plano", "rampa", "lombada", "queda", "lateral"  # onde os passos da quantização são escolhidos
 PID = "imu pid 24 2 3 8"  # o melhor de politicas/arena.json
 MPC = "imu mpc+soma"  # os ajustes das provas dos cadernos 24 a 27
+NMPC = "imu nmpc+estima"  # ajustado no robô realista, com picos de 35 mN·m
 SAMPLES = 8
 OFFSET = 128  # somado aos pesos de 8 bits. rede.c desconta
 
@@ -74,12 +78,13 @@ def robot_header():
 def classic_header():
     """Os ganhos do LQR e do PID das provas e a soma do MPC, tirados dos próprios controladores em Python."""
     env = imu_env.ImuEnv()
-    lqr, pid, mpc = (controller(name)(env) for name in (LQR, PID, MPC))
+    lqr, pid, mpc, nmpc = (controller(name)(env) for name in (LQR, PID, MPC, NMPC))
     schedule, loop = lqr.base.schedule, pid.loop.cfg
     numbers = dict(
-        PERIODO=period, TORQUE_MAX=LIMIT, TORQUE_GIRO=TURN, SERVO_MEIO=MIDDLE, SERVO_METADE=HALF,
+        PERIODO=period, TORQUE_MAX=LIMIT, TORQUE_PICO=PEAK, TORQUE_GIRO=TURN, SERVO_MEIO=MIDDLE, SERVO_METADE=HALF,
         PERNA_CURTA=legs.SHORT, PERNA_LONGA=legs.LONG, RUMO_KP=kp, RUMO_KD=kd,
         LQR_ALAVANCA=lqr.base.lever, LQR_KI=lqr.gain, LQR_SOMA_MAX=SPAN[0], MPC_KI=mpc.gain, MPC_SOMA_MAX=SPAN[0],
+        NMPC_KI=nmpc.gain,
         PID_POSICAO=pid.position, PID_VELOCIDADE_MAX=0.35, PID_VELOCIDADE_KP=loop["speed_kp_rad_s_m"],
         PID_VELOCIDADE_KI=loop["speed_ki_rad_m"], PID_INCLINA_MAX=np.radians(loop["pitch_offset_limit_deg"]),
         PID_KP=loop["pitch_kp_Nm_rad"], PID_KD=loop["pitch_kd_Nm_s_rad"],
@@ -99,6 +104,18 @@ def mpc_header():
     tables = dict(MPC_H=plan.H, MPC_H_INVERSA=np.linalg.inv(plan.H), MPC_ESTADO=pull @ plan.free, MPC_PEDIDO=asked,
                   MPC_A=plan.weights.A, MPC_B=plan.weights.B)
     return TOP + defines(dict(TORQUE_MAX=float(LIMIT))) + "".join(array("float", *table) for table in tables.items())
+
+
+def nmpc_header():
+    """O pêndulo, os pesos e os tempos do MPC não linear. As retas ele calcula na hora."""
+    plan = controller(NMPC)(imu_env.ImuEnv())
+    numbers = dict(
+        NL_MASSA=D[0, 0], NL_INERCIA=D[1, 1], NL_ML=SWING, NL_GRAVIDADE=g, NL_RAIO=radius, NL_ATRITO=b,
+        NL_TORQUE=plan.weights.R, NL_LIMITE=PEAK, NL_PERIODO=period, NL_PASSO=PLAN_PERIOD,
+        NL_APRENDE=period / plan.settle, NL_FORCA_MAX=MOST[0], NL_MOMENTO_MAX=MOST[1])
+    return (TOP + defines({name: float(value) for name, value in numbers.items()}) + defines(dict(NL_ATRASO=plan.lag))
+            + array("float", "NL_PESOS", np.diag(plan.weights.W)[:4])
+            + array("float", "NL_FIM", plan.weights.W[-4:, -4:]))
 
 
 def real_header(net, inputs):
@@ -143,6 +160,7 @@ def main():
     (FOLDER / "controle_dados.h").write_text(robot_header())
     (FOLDER / "classicos_dados.h").write_text(classic_header())
     (FOLDER / "mpc_dados.h").write_text(mpc_header())
+    (FOLDER / "nmpc_dados.h").write_text(nmpc_header())
     (TIMING / "rede_real_dados.h").write_text(real_header(net, inputs))
 
 
