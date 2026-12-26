@@ -3,18 +3,21 @@ import shutil
 import socket
 import threading
 import unittest
+from dataclasses import replace
 
 import numpy as np
 
+from sim.aware_mpc import advance
 from sim.body_bench import controller
-from sim.export_c import MPC, PID, classic_header, finalist, header, mpc_header, robot_header
+from sim.body_env import Body
+from sim.export_c import MPC, NMPC, PID, classic_header, finalist, header, mpc_header, nmpc_header, robot_header
 from sim.hil import inside, scenario, trial
-from sim.imu_env import ImuEnv
+from sim.imu_env import GRAVITY, ImuEnv
 from sim.imu_exam import LQR
 from sim.legs import LONG, SHORT
 from sim.mpc import box_qp
 from sim.pilotar import DEAD, PUSHES, Drive, Pilot, soften
-from sim.placa import STEP, Local, Wifi, frame, parse
+from sim.placa import CONTROLLERS, STEP, Local, Wifi, frame, parse
 from sim.real_env import HEATING, PEAK, STEADY
 from sim.rl_env import LIMIT, period
 
@@ -24,7 +27,7 @@ INPUTS = np.random.default_rng(0).normal(0, 1, (300, 296)).astype(np.float32)
 def quiet(script):
     """No lugar do painel: chama script a cada decisão e não manda nada pela rede."""
     class Quiet:
-        falls = [0] * 4
+        falls = [0] * len(CONTROLLERS)
 
         def __call__(self, *args):
             script(*args)
@@ -88,7 +91,7 @@ class ControllerTest(unittest.TestCase):
     def setUpClass(cls):
         # Em pasta temporária: estes passos vêm de ruído e não devem chegar à placa
         cls.data = {"rede_dados.h": header(finalist(INPUTS)), "controle_dados.h": robot_header(),
-                    "classicos_dados.h": classic_header(), "mpc_dados.h": mpc_header()}
+                    "classicos_dados.h": classic_header(), "mpc_dados.h": mpc_header(), "nmpc_dados.h": nmpc_header()}
         cls.board = Local(cls.data)
 
     @classmethod
@@ -109,15 +112,16 @@ class ControllerTest(unittest.TestCase):
 
     def test_c_classics_act_like_the_python_ones_of_the_exams(self):
         """Mesmos sensores, decisão a decisão, a cada 4 ms."""
-        for choice, name in ((1, LQR), (2, PID), (3, MPC)):
+        for choice, name in ((1, LQR), (2, PID), (3, MPC), (4, NMPC)):
             for scene, seed in (("plano", 3), ("rampa", 4)):
                 env, options = scenario(scene, seed)
+                env.PEAK = top = PEAK / LIMIT if name == NMPC else 1.0
                 env.reset(seed=seed, options=options)
                 python, wrong = controller(name)(env), []
                 move = env._actuate
 
                 def compare(action):
-                    wrong.append(np.abs(np.clip(python(env), -1, 1) - action).max())
+                    wrong.append(np.abs(np.clip(python(env), [-top, -1, -1, -1], [top, 1, 1, 1]) - action).max())
                     move(action)
 
                 env._actuate, self.board.choice = compare, choice
@@ -137,7 +141,7 @@ class ControllerTest(unittest.TestCase):
         self.addCleanup(setattr, self.board, "choice", 0)
         reply = self.board.start(env.readings[-1], env.request(), env.command[0])
         for step in range(900):
-            self.board.choice = step // 60 % 4
+            self.board.choice = step // 60 % len(CONTROLLERS)
             reply = env.obey(self.board, reply)
             self.assertEqual(reply.controller, self.board.choice)
             self.assertFalse(env.outcome[2], step)
@@ -193,6 +197,48 @@ class ControllerTest(unittest.TestCase):
             limited += np.abs(best).max() == plan.limit
         self.assertGreater(limited, 100)
 
+    def test_nonlinear_mpc_in_c_finds_the_plan_of_the_python_one_even_at_the_motor_limit(self):
+        env, rng, limited = ImuEnv(), np.random.default_rng(0), 0
+        env.PEAK = PEAK / LIMIT
+        python, code = controller(NMPC)(env), self.board.code
+        for _ in range(300):
+            now, before = (rng.normal(0, [0.05, 0.25, 0.15, 1.5]) for _ in range(2))
+            speeds = np.clip(rng.uniform(-0.25, 0.25) + np.cumsum(rng.normal(0, 0.01, 15)), -0.25, 0.25)
+            sent, future = rng.uniform(-0.03, 0.03, 2), np.zeros((15, 4))
+            future[:, 0], future[:, 1] = np.cumsum(speeds) * 0.008 + speeds[0] * 0.004 * python.lag, speeds
+            memory = ctypes.create_string_buffer(512)  # maior que Nmpc
+            code.nmpc_zera(memory)
+            for torque in sent:
+                code.nmpc_enviou(memory, ctypes.c_float(torque))
+            for state in (before, now):
+                code.nmpc_observa(memory, (ctypes.c_float * 4)(*state))
+            code.nmpc_planeja(memory, (ctypes.c_float * 4)(*now), ctypes.c_float(speeds[0]),
+                              (ctypes.c_float * 15)(*speeds))
+            python.missing, python.before, python.torques = np.zeros(2), None, np.zeros(15)
+            python.sent.extend(sent)
+            for state in (before, now):
+                python.learn(state)
+            best = python.solve(advance(now, sent[-1], python.missing, 0.004), future)
+            np.testing.assert_allclose(np.frombuffer(memory, np.float32, 15), best, atol=2e-5)
+            limited += np.abs(best).max() > 0.999 * PEAK
+        self.assertGreater(limited, 50)
+
+    def test_nonlinear_mpc_learns_the_pull_of_the_ramp(self):
+        """A força estimada na rampa é a da gravidade, e no plano é perto de zero."""
+        self.addCleanup(setattr, self.board, "choice", 0)
+        self.board.choice = CONTROLLERS.index("NMPC")
+        for degrees in (0, 8):
+            env, options = scenario("rampa", 0)
+            scene = replace(options["scene"], size=float(degrees), robot=Body())
+            env.reset(seed=0, options=dict(options, scene=scene))
+            reply, forces = self.board.start(env.readings[-1], env.request(), env.command[0]), []
+            for _ in range(950):
+                reply = env.obey(self.board, reply)
+                forces.append(inside(self.board, reply)["plano"]["falta"][0])
+                self.assertFalse(env.outcome[2])
+            pull = -env.model.body_mass.sum() * GRAVITY * np.sin(np.radians(degrees))
+            self.assertAlmostEqual(np.mean(forces[-100:]), pull, delta=0.1 * abs(pull) + 0.05, msg=degrees)
+
     def test_dashboard_shows_the_plan_of_the_mpc(self):
         self.addCleanup(setattr, self.board, "choice", 0)
         self.board.choice = 3
@@ -239,11 +285,12 @@ class ControllerTest(unittest.TestCase):
         self.addCleanup(far.close)
         self.assertIsNone(inside(far, reply))
 
-    def test_peak_torque_is_only_for_the_network_and_ends_when_the_motor_is_hot(self):
+    def test_peak_torque_is_only_for_who_was_tuned_with_it_and_ends_when_the_motor_is_hot(self):
         """Robô segurado inclinado, sem cair: o controlador força até o motor esquentar. A conta é a de real_env.py."""
         self.addCleanup(setattr, self.board, "choice", 0)
         rng = np.random.default_rng(0)
-        for choice in range(4):
+        for choice, name in enumerate(CONTROLLERS):
+            top = PEAK if name in ("rede", "NMPC") else LIMIT
             env, options = scenario("plano", 3)
             env.reset(seed=3, options=options)
             still, request, asked, heat = env.readings[-1], env.request(), [], 0.0
@@ -262,11 +309,11 @@ class ControllerTest(unittest.TestCase):
                         torque = self.board.half(leaning()).torque[1]
                     hot = STEADY + (PEAK - STEADY) * np.clip((1 - heat) / 0.2, 0, 1)
                     asked.append(np.abs(torque).max())
-                    self.assertLessEqual(asked[-1], min(hot, LIMIT if choice else PEAK) + 1e-5)
+                    self.assertLessEqual(asked[-1], min(hot, top) + 1e-5)
                     heat += (asked[-1] ** 2 / STEADY**2 - heat) * period / HEATING
                 reply = self.board.advance([leaning(), leaning()], request)
                 self.assertEqual(reply.halt, 0)
-            if choice:
+            if top == LIMIT:
                 self.assertAlmostEqual(max(asked), LIMIT, places=6)
             else:
                 self.assertGreater(max(asked), 1.2 * LIMIT)
@@ -350,7 +397,7 @@ class ControllerTest(unittest.TestCase):
         alone = [fallen for controller, fallen, _ in seen if controller is None]
         self.assertGreater(len(alone), 400)
         self.assertTrue(alone[-1])
-        self.assertEqual(drive.panel.falls, [0, 0, 0, 0])
+        self.assertEqual(drive.panel.falls, [0] * len(CONTROLLERS))
         self.assertEqual(seen[-1], (1, False, 2))  # o mesmo LQR, em pé, na tentativa seguinte
 
     def test_dashboard_commands_reach_the_pilot_and_noise_does_not(self):

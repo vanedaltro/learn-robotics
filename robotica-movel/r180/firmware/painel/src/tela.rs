@@ -14,7 +14,7 @@ pub const CSS: &str = "
     #titulo { height: 1; color: #67e8c0; bold: true; }
     #estado { height: 1; color: #e6eefb; }
     #estado.ruim { color: #ff6060; }
-    #quadros { height: 15; margin-top: 1; }
+    #quadros { height: 15; }
     #embaixo { height: 1fr; }
     #direita { width: 1fr; height: 1fr; }
     #graficos { height: 1fr; }
@@ -22,9 +22,9 @@ pub const CSS: &str = "
     #dentro { width: 1fr; height: 1fr; }
     #dentro.fora { display: none; }
     #conta { width: 1fr; height: 1fr; }
-    #mapa { width: 41; height: 22; }
+    #mapa { width: 41; height: 23; }
     #desenho { height: 20; width: 37; }
-    #placar { width: 1fr; height: 8; }
+    #placar { width: 1fr; height: 9; }
     #comandos { height: 1; }
     .quadro {
         width: 1fr; height: 15; padding: 0 1; margin-right: 1;
@@ -46,7 +46,7 @@ pub const CSS: &str = "
 
 const TITULO: &str = "R180 · o ESP32 no controle do robô simulado";
 const ESPERANDO: &str = "Esperando a simulação. Em outro terminal: python -m sim.pilotar --usb";
-const CONTROLADORES: [&str; 4] = ["rede", "LQR", "PID", "MPC"];
+const CONTROLADORES: [&str; 5] = ["rede", "LQR", "PID", "MPC", "NMPC"];
 
 const ENTRADAS: u64 = 100;
 const SAIDAS: u64 = 200;
@@ -80,12 +80,13 @@ const fn comando(rotulo: &'static str, tecla: char, palavra: &'static str) -> Co
     Comando { rotulo, tecla, palavra }
 }
 
-/// Os quatro primeiros seguem a ordem de CONTROLADORES.
-pub const COMANDOS: [Comando; 8] = [
+/// Os cinco primeiros seguem a ordem de CONTROLADORES.
+pub const COMANDOS: [Comando; 9] = [
     comando("1 rede", '1', "rede"),
     comando("2 LQR", '2', "LQR"),
     comando("3 PID", '3', "PID"),
     comando("4 MPC", '4', "MPC"),
+    comando("5 NMPC", '5', "NMPC"),
     comando("R recomeça", 'r', "recomeça"),
     comando("E empurra", 'e', "empurra"),
     comando("L de lado", 'l', "lado"),

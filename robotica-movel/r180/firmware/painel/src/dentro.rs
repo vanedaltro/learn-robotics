@@ -1,4 +1,4 @@
-//! A conta de cada controlador por dentro: os neurônios da rede, as parcelas do LQR, os dois laços do PID e o plano do MPC.
+//! A conta de cada controlador por dentro: os neurônios da rede, as parcelas do LQR, os dois laços do PID e o plano dos MPCs.
 
 use crate::estado::{Dentro, Estado, Plano};
 use crate::tela::barra;
@@ -126,16 +126,16 @@ const VAZIO: Color = Color::Rgb(16, 25, 45);
 const EIXO: Color = Color::Rgb(50, 71, 107);
 
 /// Uma barra por passo, para cima ou para baixo do meio. A primeira é a que vai para as rodas.
-fn barras(x: usize, y: usize, torques: &[f64]) -> Vec<DrawText> {
+fn barras(x: usize, y: usize, torques: &[f64], limite: f64) -> Vec<DrawText> {
     let meio = PLANO_LINHAS as f64;
     pintura(x, y, torques.len() * PASSO_COLUNAS, |linha, coluna| {
         let Some(torque) = torques.get(coluna / PASSO_COLUNAS).filter(|_| coluna % PASSO_COLUNAS == 0) else {
             return VAZIO;
         };
         let altura = meio - linha as f64 - 0.5; // positiva acima do meio
-        let cheia = altura * torque.signum() > 0.0 && altura.abs() < meio * torque.abs() / TORQUE_MAX;
+        let cheia = altura * torque.signum() > 0.0 && altura.abs() < meio * torque.abs() / limite;
         match (cheia, coluna < PASSO_COLUNAS) {
-            (true, _) if torque.abs() > 0.999 * TORQUE_MAX => RUIM,
+            (true, _) if torque.abs() > 0.999 * limite => RUIM,
             (true, true) => FORTE,
             (true, false) => LARANJA,
             (false, _) if altura.abs() < 1.0 => EIXO,
@@ -166,14 +166,14 @@ fn mpc(e: &Estado, p: &Plano) -> Vec<DrawText> {
     let (posicao, pedido) = (desde(p.agora[0], &p.posicao), desde(0.0, &p.pedido));
     let inclinacao = desde(p.agora[1], &p.inclinacao);
     let ponta = |serie: &[f64]| serie.last().copied().unwrap_or(0.0);
-    let presos = p.torques.iter().filter(|t| t.abs() > 0.999 * TORQUE_MAX).count();
+    let presos = p.torques.iter().filter(|t| t.abs() > 0.999 * p.limite).count();
     let (segundo, terceiro) = (33, 68);
     let mut tudo = vec![
-        texto(0, 0, "15 torques, de -25 a 25 mN·m", FRACO),
+        texto(0, 0, format!("15 torques, de -{0:.0} a {0:.0} mN·m", 1000.0 * p.limite), FRACO),
         texto(segundo, 0, "posição: prevista e pedida (cinza)", FRACO),
         texto(terceiro, 0, "inclinação: prevista", FRACO),
     ];
-    tudo.extend(barras(0, 1, &p.torques));
+    tudo.extend(barras(0, 1, &p.torques, p.limite));
     tudo.extend(curva(segundo, 1, &posicao, &pedido, 0.005));
     tudo.extend(curva(terceiro, 1, &inclinacao, &[], 1f64.to_radians()));
     let agora_e_fim = |x: usize, largura: usize| texto(x, 7, format!("agora{:>1$}", "+120 ms", largura - 5), FRACO);
@@ -185,6 +185,11 @@ fn mpc(e: &Estado, p: &Plano) -> Vec<DrawText> {
         texto(terceiro, 8, format!("{:+.2} → {:+.2} °", p.agora[1].to_degrees(), ponta(&inclinacao).to_degrees()), TEXTO),
         texto(0, 8, format!("no limite: {presos} de {} · voltas: {}", p.torques.len(), p.voltas), TEXTO),
     ]);
+    if e.controlador == "NMPC" {
+        let [forca, momento] = p.falta;
+        let estimativa = format!("estimado: {forca:+.2} N e {:+.1} mN·m", 1000.0 * momento);
+        tudo.push(texto(terceiro, 9, estimativa, LARANJA));
+    }
     let primeiro = p.torques.first().copied().unwrap_or(0.0);
     tudo.push(texto(
         0,
@@ -205,7 +210,7 @@ pub fn desenha(e: &Estado) -> Vec<DrawText> {
     let mut tudo = match (e.controlador.as_str(), conta) {
         ("LQR", Ok(conta)) => lqr(e, conta),
         ("PID", Ok(conta)) => pid(e, conta),
-        ("MPC", _) => d.plano.as_ref().map(|plano| mpc(e, plano)).unwrap_or_default(),
+        ("MPC" | "NMPC", _) => d.plano.as_ref().map(|plano| mpc(e, plano)).unwrap_or_default(),
         _ => rede(e, d),
     };
     tudo.push(if e.placa == "computador" {
@@ -253,7 +258,7 @@ mod tests {
         let mut torques = vec![0.010; 15];
         torques[1] = -TORQUE_MAX;
         let plano = Plano {
-            torques, soma: -0.002, voltas: 3, agora: [-0.014, 0.02], posicao: vec![-0.002; 15], pedido: vec![0.03; 15],
+            torques, soma: -0.002, voltas: 3, limite: TORQUE_MAX, falta: [0.0; 2], agora: [-0.014, 0.02], posicao: vec![-0.002; 15], pedido: vec![0.03; 15],
             inclinacao: vec![0.0; 15],
         };
         e.dentro = Some(Dentro { confere: true, plano: Some(plano), ..Dentro::default() });
@@ -268,6 +273,25 @@ mod tests {
         assert_eq!(em(2, 6), Style::new().with_foreground(RUIM).with_background(RUIM));
         assert_eq!(em(2, 1), Style::new().with_foreground(VAZIO).with_background(VAZIO));
         assert_eq!(em(0, 3), Style::new().with_foreground(FORTE).with_background(FORTE));
+    }
+
+    #[test]
+    fn o_nmpc_mostra_o_que_falta_no_modelo_e_o_seu_limite() {
+        let mut e = exemplo("NMPC");
+        let plano = Plano {
+            torques: vec![0.035; 15], soma: 0.0, voltas: 2, limite: 0.035, falta: [-0.52, 0.0031], agora: [0.0; 2],
+            posicao: vec![0.0; 15], pedido: vec![0.0; 15], inclinacao: vec![0.0; 15],
+        };
+        e.dentro = Some(Dentro { confere: true, plano: Some(plano), ..Dentro::default() });
+        let texto = linhas(&e);
+        for esperado in ["de -35 a 35 mN·m", "no limite: 15 de 15", "estimado: -0.52 N e +3.1 mN·m"] {
+            assert!(texto.contains(esperado), "faltou {esperado:?} em:\n{texto}");
+        }
+        // Regressão: a estimativa ficava por cima da barra do torque
+        let mut lugares: Vec<_> = desenha(&e).iter().map(|t| (t.y, t.x as usize, t.x as usize + t.text.chars().count())).collect();
+        lugares.sort_unstable();
+        assert!(lugares.iter().all(|&(y, _, fim)| fim <= 102 && (0..12).contains(&y)));
+        assert!(lugares.windows(2).all(|p| p[0].0 != p[1].0 || p[0].2 <= p[1].1), "um texto cobre o outro");
     }
 
     #[test]

@@ -28,7 +28,7 @@ Ao pilotar, clique nos botões ou use as teclas, com o terminal em foco:
 
 | Tecla | O que faz |
 |---|---|
-| 1, 2, 3, 4 | rede, LQR, PID ou MPC |
+| 1 a 5 | rede, LQR, PID, MPC ou NMPC |
 | R | recomeça |
 | E | empurra por trás |
 | L | empurra para a esquerda |
@@ -50,6 +50,10 @@ Ao pilotar, clique nos botões ou use as teclas, com o terminal em foco:
 ![Por dentro do MPC, logo depois de uma lombada](../imagens/por-dentro-mpc.png)
 
 *A lombada inclinou o robô. O plano usa a força máxima em cinco passos, para trazer o corpo de volta, e depois freia.*
+
+- **NMPC:** o mesmo desenho, com o limite de 35 mN·m. **Estimado** é a força para a frente e o momento no corpo que ele acha que faltam no modelo. Na rampa, a força é a da gravidade.
+
+![Por dentro do NMPC, subindo uma rampa](../imagens/por-dentro-nmpc.png)
 
 *Estas imagens foram feitas sem placa, com o mesmo código em C rodando no computador.*
 

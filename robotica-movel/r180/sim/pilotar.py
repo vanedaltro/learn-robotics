@@ -6,8 +6,8 @@ python -m sim.pilotar --usb --defeitos      # motor com atrito seco, bateria, at
 python -m sim.pilotar --usb --cena plano    # ou uma cena das provas: a pista tem 2,8 m por 0,8 m
 
 Direcional esquerdo anda e gira, gatilhos sobem e descem as pernas, direcional direito gira a câmera, Y troca entre
-rede, LQR, PID e MPC, A recomeça, X empurra por trás e B empurra de lado. No teclado: W S A D, E e Q para as pernas,
-1 2 3 4 escolhem o controlador, R recomeça, espaço empurra, Esc sai.
+rede, LQR, PID, MPC e NMPC, A recomeça, X empurra por trás e B empurra de lado. No teclado: W S A D, E e Q para as
+pernas, 1 a 5 escolhem o controlador, R recomeça, espaço empurra, Esc sai.
 """
 
 import argparse
@@ -284,7 +284,7 @@ class Hands:
     KEYS = {"speed": (glfw.KEY_W, glfw.KEY_S), "turn": (glfw.KEY_A, glfw.KEY_D), "legs": (glfw.KEY_E, glfw.KEY_Q)}
     BUTTONS = {"restart": glfw.GAMEPAD_BUTTON_A, "ahead": glfw.GAMEPAD_BUTTON_X, "side": glfw.GAMEPAD_BUTTON_B,
                "next": glfw.GAMEPAD_BUTTON_Y}
-    NUMBERS = glfw.KEY_1, glfw.KEY_2, glfw.KEY_3, glfw.KEY_4  # na ordem de CONTROLLERS
+    NUMBERS = glfw.KEY_1, glfw.KEY_2, glfw.KEY_3, glfw.KEY_4, glfw.KEY_5  # na ordem de CONTROLLERS
 
     def __init__(self, window):
         self.window, self.ready, self.before = window, False, set()
@@ -404,7 +404,7 @@ class Window:
 
 HELP = tuple("\n".join(column) for column in zip(
     ("anda e gira", "direcional esquerdo ou W S A D"), ("pernas", "gatilhos ou E Q"),
-    ("camera", "direcional direito"), ("controlador", "Y, ou 1 rede, 2 LQR, 3 PID, 4 MPC"),
+    ("camera", "direcional direito"), ("controlador", "Y, ou 1 rede, 2 LQR, 3 PID, 4 MPC, 5 NMPC"),
     ("recomeca", "A ou R"), ("empurra", "X, B ou espaco"), ("sai", "Esc")))
 
 

@@ -9,7 +9,7 @@ import numpy as np
 from sim.export_c import classic_header, finalist, header, robot_header
 from sim.hil import scenario
 from sim.pilotar import Drive
-from sim.placa import HALTS, Local
+from sim.placa import CONTROLLERS, HALTS, Local
 from sim.sensor_bench import theta_eq
 
 from .test_hil import INPUTS, quiet
@@ -49,14 +49,14 @@ class SafetyTest(unittest.TestCase):
         self.assertFalse(np.any(reply.torque) or np.any(reply.action))
 
     def test_healthy_readings_keep_the_motors_on(self):
-        for self.board.choice in range(4):
+        for self.board.choice in range(len(CONTROLLERS)):
             self.begin()
             for _ in range(50):
                 self.assertEqual(self.go().halt, 0)
 
     def test_impossible_readings_cut_the_motors_for_every_controller(self):
         wrong = dict(_0=np.nan, _1=40.0, _5=np.inf, _6=200.0, _9=2.5, _10=np.nan)
-        for self.board.choice in range(4):
+        for self.board.choice in range(len(CONTROLLERS)):
             for place, value in wrong.items():
                 self.begin()
                 self.assertEqual(self.go().halt, 0)
@@ -140,7 +140,7 @@ class SafetyTest(unittest.TestCase):
         drive.panel = quiet(script)
         drive.run()
         self.assertIsNone(drive.error)
-        self.assertEqual(drive.panel.falls, [0, 0, 0, 0])
+        self.assertEqual(drive.panel.falls, [0] * len(CONTROLLERS))
         self.assertIn((1, "sensor"), seen)
         self.assertEqual({halt for attempt, halt in seen if attempt == 2}, {""})
 

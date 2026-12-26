@@ -1,6 +1,6 @@
 # Controlador do ESP32
 
-Recebe as leituras dos sensores e devolve o torque de cada roda e o ângulo de cada servo. Quem decide é a rede, o LQR, o PID ou o MPC, e dá para trocar com o robô andando. **Nenhum pino é acionado além da serial**: os comandos voltam para o simulador.
+Recebe as leituras dos sensores e devolve o torque de cada roda e o ângulo de cada servo. Quem decide é a rede, o LQR, o PID, o MPC ou o NMPC, e dá para trocar com o robô andando. **Nenhum pino é acionado além da serial**: os comandos voltam para o simulador.
 
 Para instalar e usar, veja o [README de cima](../README.md).
 
@@ -10,20 +10,22 @@ Comece por `sessao.c`: ele mostra o ciclo inteiro em poucas linhas.
 
 | Arquivo | Responsabilidade | Depende do ESP32? |
 |---|---|---|
-| `controle.c` | velocidade, posição, histórico, as 296 entradas e os comandos. Vale para os quatro controladores | não |
-| `classicos.c` | o LQR, o PID e o que o MPC pede | não |
-| `mpc.c` | o planejador do MPC: a busca pelos melhores 15 torques | não |
+| `controle.c` | velocidade, posição, histórico, as 296 entradas e os comandos. Vale para todos os controladores | não |
+| `classicos.c` | o LQR, o PID e o que os dois MPCs pedem | não |
+| `mpc.c` | o MPC linear: monta a conta do plano com matrizes prontas | não |
+| `nmpc.c` | o MPC não linear: o pêndulo, o atraso, a força estimada e a conta do plano | não |
+| `busca.c` | os melhores 15 torques dentro do limite do motor, para os dois MPCs | não |
 | `seguranca.c` | quando desligar os motores. Não conhece o controlador | não |
 | `rede.c` | a rede quantizada, só com inteiros | não; usa a instrução MAC16 se ela existir |
 | `protocolo.c` | quadros, CRC e formato das mensagens | não |
 | `sessao.c` | junta tudo: uma mensagem entra, o controlador escolhido decide, uma resposta sai | não |
-| `conta.h` | a função `limita` | não |
+| `conta.h` | as funções `limita` e `produto` | não |
 | `ligacao_usb.c` | a serial da USB | sim |
 | `ligacao_wifi.c` | Wi-Fi e UDP | sim |
 | `main.c` | copia os pesos para a RAM e liga as tarefas | sim |
 | `../computador.c` | o mesmo controlador como biblioteca do computador, para os testes | não |
 
-`rede_dados.h`, `controle_dados.h`, `classicos_dados.h` e `mpc_dados.h` são gerados por `python -m sim.export_c`, a partir da rede treinada, das medidas do simulador dos ganhos usados nas provas e do modelo linear do robô. Não edite: mude o Python e gere de novo.
+`rede_dados.h`, `controle_dados.h`, `classicos_dados.h`, `mpc_dados.h` e `nmpc_dados.h` são gerados por `python -m sim.export_c`, a partir da rede treinada, das medidas do simulador, dos ganhos usados nas provas e dos modelos do robô. Não edite: mude o Python e gere de novo.
 
 ## O que acontece em cada decisão
 
@@ -35,7 +37,7 @@ Comece por `sessao.c`: ele mostra o ciclo inteiro em poucas linhas.
 
 ## Desligamento de segurança
 
-`seguranca.c` confere cada leitura **antes** do controlador e vale igual para os quatro controladores. Ao cortar, as rodas ficam sem força e os servos param onde estavam.
+`seguranca.c` confere cada leitura **antes** do controlador e vale igual para todos os controladores. Ao cortar, as rodas ficam sem força e os servos param onde estavam.
 
 | Motivo | Quando |
 |---|---|
@@ -59,7 +61,8 @@ No ESP32 de verdade, por USB, os quatro tipos de leitura ruim, a IMU travada e o
 - **LQR:** quatro ganhos, sobre posição, velocidade, inclinação e giro, que mudam com o comprimento da perna. Soma um termo do erro acumulado.
 - **PID:** a posição pede velocidade, a velocidade pede inclinação e a inclinação pede torque. O laço de velocidade anda a cada 20 ms.
 - **MPC:** a cada 8 ms, planeja os torques dos próximos 120 ms e usa só o primeiro. Também soma um termo do erro acumulado, a cada 4 ms.
-- **Rumo e pernas** são iguais nos três: um PD para o rumo, e o servo no ângulo do comprimento pedido.
+- **NMPC:** o MPC não linear. Planeja no mesmo ritmo, e conta com o atraso e com a força da rampa.
+- **Rumo e pernas** são iguais em todos: um PD para o rumo, e o servo no ângulo do comprimento pedido.
 
 Eles decidem a cada 4 ms, com uma leitura nova. Por isso há uma mensagem a mais no meio de cada passo de 8 ms:
 
@@ -77,9 +80,21 @@ O LQR calcula o torque de agora. O MPC pergunta: *que 15 torques, um a cada 8 ms
 1. **O modelo:** estado seguinte = A · estado + B · torque, com posição, velocidade, inclinação e giro.
 2. **O custo** soma erro e esforço dos 15 passos e vira uma conta só, ½ uᵀHu + fᵀu. A matriz H não muda e vem pronta de `sim/export_c.py`. A cada plano só se calcula f, com o estado e o pedido de agora.
 3. **Sem limite no caminho,** a resposta é uma multiplicação: u = −H⁻¹f. É o que acontece quase sempre.
-4. **Com torque no limite,** `busca` prende nele os torques que passariam, melhora os outros e repete, até nada mais ganhar com a troca. É o método do conjunto ativo. Ela para em 25 voltas, para o tempo nunca passar do previsto. O plano respeita o limite do motor em qualquer volta.
+4. **Com torque no limite,** `busca.c` prende nele os torques que passariam, melhora os outros e repete, até nada mais ganhar com a troca. É o método do conjunto ativo. Ela para em 25 voltas, para o tempo nunca passar do previsto. O plano respeita o limite do motor em qualquer volta.
 
 O pedido chega à placa em quatro instantes à frente. Entre eles, a velocidade vai em linha reta.
+
+### O NMPC por dentro
+
+O MPC linear trata o robô como se ele estivesse sempre quase em pé, no plano, e obedecesse na hora. O NMPC corrige as três coisas, em `nmpc.c`:
+
+1. **O pêndulo de verdade.** `dinamica` usa o seno e o cosseno da inclinação. A cada decisão, `anda` simula o plano anterior e tira uma reta em volta de cada passo dele. Com as retas, o custo vira a mesma conta do MPC, ½ uᵀHu + fᵀu. Só que aqui H muda sempre e é montada na placa, 125 vezes por segundo. É uma volta de Gauss-Newton por decisão.
+2. **O atraso.** Os torques já enviados ainda não chegaram às rodas. `adianta` anda com eles antes de o plano começar.
+3. **A força que falta.** `nmpc_observa` compara o que o modelo previa com o que os sensores mediram. A diferença entra devagar, em uns 2 s, em uma força para a frente e um momento no corpo. O plano já conta com os dois: na rampa, mira a inclinação que segura o robô.
+
+As derivadas estão escritas à mão, para não gastar tempo com diferenças. Os testes comparam o plano com o do Python, que as calcula por outro método.
+
+**Ele não é melhor que o MPC linear no simulador.** Em 280 robôs realistas já usados para ajustá-lo, caiu 42 vezes contra 38 e ficou 1 mm mais longe do alvo, o que é um empate. Acreditar mais rápido na força estimada deixa o robô até 5 mm mais preciso, mas ele cai mais. Só o seno e o cosseno não mudam nada: perto do equilíbrio, a reta já basta.
 
 **Para incluir outro controlador:** escreva uma função que recebe o `Controle` e devolve as quatro ações, dê um número a ela em `protocolo.h` e uma linha em `pensa`, em `sessao.c`. No Python, acrescente o nome em `CONTROLLERS`, em `sim/placa.py`, e uma tecla em `sim/pilotar.py`. No painel, acrescente o nome em `CONTROLADORES` e em `COMANDOS`, em `tela.rs`, e aumente o `placar` em `estado.rs`.
 
@@ -117,7 +132,7 @@ Sem o arquivo, o Wi-Fi nem liga. A senha fica gravada dentro do programa, na mem
 python -m unittest tests.test_hil tests.test_export_c   # na pasta do projeto
 ```
 
-Eles compilam estes arquivos no computador e conferem que as 296 entradas batem com as do treino, que a rede, o LQR, o PID e o MPC agem como os do Python, que o plano do MPC é o melhor mesmo no limite do motor, e que mensagem estragada, repetida ou pulada é tratada certo. `tests.test_seguranca` provoca cada falha com os quatro controladores. Também trocam de controlador a cada meio segundo com o robô andando.
+Eles compilam estes arquivos no computador e conferem que as 296 entradas batem com as do treino, que a rede, o LQR, o PID e os dois MPCs agem como os do Python, que o plano dos MPCs é o melhor mesmo no limite do motor, que a força estimada na rampa é a da gravidade, e que mensagem estragada, repetida ou pulada é tratada certo. `tests.test_seguranca` provoca cada falha com todos os controladores. Também trocam de controlador a cada meio segundo com o robô andando.
 
 ## Antes de ligar motores de verdade
 

@@ -12,6 +12,7 @@ from matplotlib.animation import FuncAnimation
 from stable_baselines3 import PPO
 
 from .arena import Cascade, LinearMPC, NonlinearMPC, ResidualPolicy
+from .aware_mpc import AwareMPC
 from .body_env import BodyEnv, Classic, draw_body, draw_plan
 from .body_terrain import BodyTerrainEnv, Leveling, crossing, draw_terrain, surface
 from .diagram import INK, RED
@@ -28,7 +29,7 @@ KEYS = "t ahead left heading height roll pitch common turn servos opposite lengt
 
 
 KINDS = {"clássico": Classic, "nivela": Leveling, "pid": Cascade, "mpc": LinearMPC, "nmpc": NonlinearMPC,
-         "clássico+soma": summed_lqr, "mpc+soma": summed_mpc,
+         "nmpc+estima": AwareMPC, "clássico+soma": summed_lqr, "mpc+soma": summed_mpc,
          "giro+soma": lambda env, *settings: Summed(GyroLQR(env, *settings)), "professor": Teacher}
 IMU = "imu "  # antes do nome de um clássico: a velocidade vem das rodas e do acelerômetro
 

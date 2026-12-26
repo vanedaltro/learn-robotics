@@ -119,17 +119,18 @@ def inside(board, reply):
     same = copy is board or (copy.last is not None and np.allclose(copy.last.action, reply.action, atol=0.01))
     if reply.controller == NETWORK:
         return dict(confere=bool(same), entrada=shade(copy.inputs()), camadas=[shade(row) for row in copy.neurons()])
-    if CONTROLLERS[reply.controller] == "MPC":
+    if CONTROLLERS[reply.controller] in ("MPC", "NMPC"):
         return dict(confere=bool(same), plano=foresight(copy))
     return dict(confere=bool(same), conta=copy.classic().tolist())
 
 
 def foresight(copy):
-    """O que o MPC planeja para os próximos 120 ms, em N·m, m e rad. A posição conta a partir do ponto pedido agora."""
-    (plan, total, rounds), steps = copy.plan()
+    """O plano do MPC ou do NMPC para os próximos 120 ms, em N·m, m e rad. A posição conta do ponto pedido agora."""
+    (_, total, rounds, limit, force, moment), steps = copy.plan()
     torque, wanted, position, _, lean, _ = steps.T
     now = copy.classic()
-    return dict(torques=torque.tolist(), soma=total, voltas=int(rounds), agora=[now[0], now[2]],
+    return dict(torques=torque.tolist(), soma=total, voltas=int(rounds), limite=limit, falta=[force, moment],
+                agora=[now[0], now[2]],
                 posicao=position.tolist(), pedido=(np.cumsum(wanted) * DECISION).tolist(), inclinacao=lean.tolist())
 
 

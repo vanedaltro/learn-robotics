@@ -22,7 +22,7 @@ enum {
     MSG_MEIO = 5,   // computador -> placa: a leitura no meio do passo, só para os clássicos
 };
 
-enum { CONTROLADOR_REDE, CONTROLADOR_LQR, CONTROLADOR_PID, CONTROLADOR_MPC, CONTROLADORES };
+enum { CONTROLADOR_REDE, CONTROLADOR_LQR, CONTROLADOR_PID, CONTROLADOR_MPC, CONTROLADOR_NMPC, CONTROLADORES };
 
 typedef struct {
     uint32_t controlador;
