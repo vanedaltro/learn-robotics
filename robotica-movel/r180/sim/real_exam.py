@@ -15,7 +15,7 @@ import numpy as np
 from .body_bench import controller, episode
 from .body_env import draw_body, draw_plan
 from .imu_exam import SCENES, compare, toughest
-from .real_env import real_world
+from .memory_net import world_for
 from .rl_train import FOLDER
 
 PART = 10
@@ -30,7 +30,7 @@ DOUBTFUL = "rampa", "degrau", "lateral", "50% além"  # sem vantagem clara na va
 def run(job):
     name, scene, first = job
     amount, kind = SCENES[scene]
-    env, make, runs = real_world(name, bool(kind)), controller(name), []
+    env, make, runs = world_for(name, bool(kind)), controller(name), []
     for seed in range(first, first + PART):
         rng = np.random.default_rng(seed)
         options = (toughest(seed, amount, kind) if kind

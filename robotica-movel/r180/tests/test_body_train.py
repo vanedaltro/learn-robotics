@@ -12,6 +12,7 @@ from sim.body_bench import controller, episode, world
 from sim.body_env import Body, BodyEnv, plan
 from sim.body_train import NOISE
 from sim.group_env import GroupVecEnv
+from sim.memory_net import world_for
 from sim.rl_train import FOLDER
 
 
@@ -32,7 +33,7 @@ class Training(unittest.TestCase):
         """Regressão: uma rede manteve 80 mm para qualquer pedido, e o erro médio de 2,7 mm escondeu isso."""
         for path in sorted(FOLDER.glob("corpo_*.zip")):
             with self.subTest(path.stem):
-                env = world(path.stem)
+                env = (world_for if "memoria" in path.stem else world)(path.stem)
                 low, high = [episode(env, controller(path.stem), 0, robot=Body(), plan=plan([(3, 0, 0, length)]))
                              for length in (0.074, 0.085)]
                 self.assertFalse(low["fell"] or high["fell"])

@@ -8,6 +8,7 @@ por se afastar dela, e o preço cai ao longo do treino: primeiro a rede não est
 
 import json
 import sys
+from copy import deepcopy
 
 import numpy as np
 import torch
@@ -38,10 +39,11 @@ FALL_MM = 200  # na escolha, cada queda conta como um erro deste tamanho: 1% de 
 class RealSafeEnv(SafeEnv):
     """O sorteio de cenas da imitação no robô com defeitos."""
 
-    def __init__(self):
+    def __init__(self, flat=None, rough=None):
         super().__init__()
-        self.flat, self.rough = RealEnv(), RealTerrainEnv()
+        self.flat, self.rough = flat or RealEnv(), rough or RealTerrainEnv()
         self.action_space = self.flat.action_space  # o do robô sem defeitos não tem o pico de torque
+        self.observation_space = self.flat.observation_space
         self.flat.FALL_COST = self.rough.FALL_COST = FALL_COST
 
     def draw(self, rng):
@@ -58,9 +60,7 @@ class AnchoredPolicy(ActorCriticPolicy):
     start = ()  # numa tupla, a rede inicial fica fora dos pesos salvos
 
     def anchor(self):
-        frozen = plain_model(0, RealEnv()).policy
-        frozen.load_state_dict(self.state_dict())
-        self.start = (frozen,)
+        self.start = (deepcopy(self),)
 
     def distance(self, obs):
         now = self.get_distribution(obs).distribution
@@ -91,9 +91,9 @@ def new_model(env, seed, start, rollout=ROLLOUT):
     return model
 
 
-def improve(seed, start, stages, steps=STEPS, rollout=ROLLOUT, warm=300_000):
+def improve(seed, start, stages, steps=STEPS, rollout=ROLLOUT, warm=300_000, make=RealSafeEnv):
     torch.set_num_threads(1)
-    env = GroupVecEnv([monitored(RealSafeEnv)] * EACH, WORKERS)
+    env = GroupVecEnv([monitored(make)] * EACH, WORKERS)
     env = VecNormalize(env, norm_obs=False, norm_reward=True, gamma=0.995, clip_reward=100)
     model = new_model(env, seed, start, rollout)
     warm_up(model, warm)
@@ -101,9 +101,9 @@ def improve(seed, start, stages, steps=STEPS, rollout=ROLLOUT, warm=300_000):
     return learn(model, model.env, steps, stages)
 
 
-def save_plain(policy, path):
+def save_plain(policy, path, env=None):
     """Grava no formato das outras redes, sem a âncora."""
-    model = plain_model(0, RealEnv())
+    model = plain_model(0, env or RealEnv())
     model.policy.load_state_dict(policy.state_dict())
     model.save(path)
 
@@ -113,22 +113,26 @@ def grade(scenes):
     return float(np.mean([FALL_MM if fell else gap for runs in scenes.values() for fell, gap in runs]))
 
 
-def main():
-    seed = int(sys.argv[1])
-    final, first = NAME.format(seed), TAUGHT.format(seed)
+def train_and_choose(seed, first, final, make=RealSafeEnv):
+    """Treina a partir de first e grava em final a melhor versão, com a inicial entre as candidatas."""
     stages = {at: FOLDER / f"{final}_{at // 1000}k" for at in range(EVERY, STEPS + 1, EVERY)}
-    model, points = improve(seed, FOLDER / first, {at: path for at, path in stages.items() if at < STEPS})
+    model, points = improve(seed, FOLDER / first, {at: path for at, path in stages.items() if at < STEPS}, make=make)
     model.save(stages[STEPS])
     names = [first, *(path.name for path in stages.values())]
     results = measure(names, CHOICE, ROBOTS, workers=WORKERS)
     grades = {name: grade(scenes) for name, scenes in results.items()}
     falls = {name: sum(fell for runs in scenes.values() for fell, _ in runs) for name, scenes in results.items()}
     best = min(grades, key=grades.get)
-    save_plain(PPO.load(FOLDER / best, device="cpu").policy, FOLDER / final)
+    save_plain(PPO.load(FOLDER / best, device="cpu").policy, FOLDER / final, make().flat)
     (FOLDER / f"{final}.json").write_text(json.dumps(dict(curva=points, escolha=best, notas=grades, quedas=falls)))
     print("escolhida:", best)
     for name in names:
         print(f"{name:32} nota {grades[name]:6.1f} mm, {falls[name]} quedas em {ROBOTS * len(results[name])}")
+
+
+def main():
+    seed = int(sys.argv[1])
+    train_and_choose(seed, TAUGHT.format(seed), NAME.format(seed))
 
 
 if __name__ == "__main__":
