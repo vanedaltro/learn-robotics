@@ -33,11 +33,11 @@ void computador_neuronios(float primeira[OCULTA], float segunda[OCULTA]) {
     rede_neuronios(1, segunda);
 }
 
-// A conta do clássico na última decisão: estado (4), soma (1) e parcelas (5) do LQR; velocidade pedida, inclinação
+// A conta do clássico na última decisão: estado (4), soma (1) e parcelas (5) do LQR e do MPC; velocidade pedida, inclinação
 // proporcional, integral e pedida, estado (4) e parcelas (2) do PID.
 void computador_classico(float conta[10]) {
     const Classicos *k = &sessao.classicos;
-    if (sessao.saida.controlador == CONTROLADOR_LQR) {
+    if (sessao.saida.controlador != CONTROLADOR_PID) {
         memcpy(conta, k->estado, sizeof k->estado);
         conta[4] = k->soma;
         memcpy(conta + 5, k->parcelas, sizeof k->parcelas);
@@ -45,6 +45,20 @@ void computador_classico(float conta[10]) {
         memcpy(conta, (float[]){k->quer, k->proporcional, k->integral, k->alvo}, 4 * sizeof(float));
         memcpy(conta + 4, k->estado, sizeof k->estado);
         memcpy(conta + 8, k->parcelas, 2 * sizeof(float));
+    }
+}
+
+// O plano do MPC na última decisão: torque do plano, torque da soma e voltas da busca; depois, para cada passo, o torque,
+// a velocidade pedida e o estado previsto (4).
+void computador_mpc(float resumo[3], float passos[MPC_PASSOS][2 + MPC_ESTADOS]) {
+    const Classicos *k = &sessao.classicos;
+    float previsto[MPC_PASSOS][MPC_ESTADOS];
+    mpc_preve(&k->mpc, k->estado, previsto);
+    memcpy(resumo, (float[]){k->parcelas[0], k->parcelas[1], (float)k->mpc.voltas}, 3 * sizeof(float));
+    for (int i = 0; i < MPC_PASSOS; i++) {
+        passos[i][0] = k->mpc.torques[i];
+        passos[i][1] = k->velocidades[i];
+        memcpy(passos[i] + 2, previsto[i], sizeof previsto[i]);
     }
 }
 

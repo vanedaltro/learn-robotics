@@ -1,5 +1,7 @@
 #include "sessao.h"
 
+#include "controle_dados.h"
+
 #include <string.h>
 
 // Rodas sem força e servos parados onde estavam. Vale até o próximo MSG_INICIO.
@@ -26,11 +28,13 @@ static void pensa(Sessao *s) {
     switch (s->saida.controlador) {
     case CONTROLADOR_LQR: classicos_lqr(&s->classicos, &s->controle, acao); break;
     case CONTROLADOR_PID: classicos_pid(&s->classicos, &s->controle, acao); break;
+    case CONTROLADOR_MPC: classicos_mpc(&s->classicos, &s->controle, acao); break;
     default:
         controle_entrada(&s->controle, entrada);
         rede_inteira(&s->rede, entrada, acao);
     }
-    controle_age(&s->controle, acao);
+    // A rede treinou com picos curtos. Os clássicos ficam no limite em que foram ajustados
+    controle_age(&s->controle, acao, s->saida.controlador == CONTROLADOR_REDE ? TORQUE_PICO : TORQUE_MAX);
     memcpy(s->saida.acao, s->controle.acao, sizeof s->saida.acao);
 }
 

@@ -7,7 +7,7 @@ from pathlib import Path
 
 import numpy as np
 
-from sim.export_c import FOLDER, OFFSET, TIMING, finalist, header, real_header
+from sim.export_c import BOARD, FOLDER, OFFSET, TIMING, finalist, header, real_header
 from sim.quantize import forward, layers
 
 INPUTS = np.random.default_rng(0).normal(0, 1, (300, 296)).astype(np.float32)
@@ -58,7 +58,8 @@ class ExportTest(unittest.TestCase):
         np.testing.assert_allclose(self.integer(INPUTS), self.net.predict(INPUTS)[0], atol=2e-3)
 
     def test_float_code_matches_the_original_network(self):
-        np.testing.assert_allclose(self.real(INPUTS), np.clip(forward(INPUTS, layers()), -1, 1), atol=1e-4)
+        exact = np.clip(forward(INPUTS, layers(BOARD)), -self.net.top, self.net.top)
+        np.testing.assert_allclose(self.real(INPUTS), exact, atol=1e-4)
 
 
 if __name__ == "__main__":

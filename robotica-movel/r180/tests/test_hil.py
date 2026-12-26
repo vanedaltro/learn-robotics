@@ -1,3 +1,4 @@
+import ctypes
 import shutil
 import socket
 import threading
@@ -6,13 +7,16 @@ import unittest
 import numpy as np
 
 from sim.body_bench import controller
-from sim.export_c import PID, classic_header, finalist, header, robot_header
+from sim.export_c import MPC, PID, classic_header, finalist, header, mpc_header, robot_header
 from sim.hil import inside, scenario, trial
+from sim.imu_env import ImuEnv
 from sim.imu_exam import LQR
 from sim.legs import LONG, SHORT
+from sim.mpc import box_qp
 from sim.pilotar import DEAD, PUSHES, Drive, Pilot, soften
 from sim.placa import STEP, Local, Wifi, frame, parse
-from sim.rl_env import LIMIT
+from sim.real_env import HEATING, PEAK, STEADY
+from sim.rl_env import LIMIT, period
 
 INPUTS = np.random.default_rng(0).normal(0, 1, (300, 296)).astype(np.float32)
 
@@ -20,7 +24,7 @@ INPUTS = np.random.default_rng(0).normal(0, 1, (300, 296)).astype(np.float32)
 def quiet(script):
     """No lugar do painel: chama script a cada decisão e não manda nada pela rede."""
     class Quiet:
-        falls = [0] * 3
+        falls = [0] * 4
 
         def __call__(self, *args):
             script(*args)
@@ -84,7 +88,7 @@ class ControllerTest(unittest.TestCase):
     def setUpClass(cls):
         # Em pasta temporária: estes passos vêm de ruído e não devem chegar à placa
         cls.data = {"rede_dados.h": header(finalist(INPUTS)), "controle_dados.h": robot_header(),
-                    "classicos_dados.h": classic_header()}
+                    "classicos_dados.h": classic_header(), "mpc_dados.h": mpc_header()}
         cls.board = Local(cls.data)
 
     @classmethod
@@ -92,7 +96,8 @@ class ControllerTest(unittest.TestCase):
         cls.board.close()
 
     def test_c_builds_the_same_inputs_as_the_training(self):
-        for scene, seed in (("plano", 3), ("rampa", 4), ("lateral", 6)):
+        # Robôs que não passam rente ao limiar de roda patinando. Ali o C, que deriva o ângulo, pode decidir diferente
+        for scene, seed in (("plano", 3), ("rampa", 5), ("lateral", 6)):
             env, options = scenario(scene, seed)
             seen, _ = env.reset(seed=seed, options=options)
             reply = self.board.start(env.readings[-1], env.request(), env.command[0])
@@ -104,7 +109,7 @@ class ControllerTest(unittest.TestCase):
 
     def test_c_classics_act_like_the_python_ones_of_the_exams(self):
         """Mesmos sensores, decisão a decisão, a cada 4 ms."""
-        for choice, name in ((1, LQR), (2, PID)):
+        for choice, name in ((1, LQR), (2, PID), (3, MPC)):
             for scene, seed in (("plano", 3), ("rampa", 4)):
                 env, options = scenario(scene, seed)
                 env.reset(seed=seed, options=options)
@@ -132,7 +137,7 @@ class ControllerTest(unittest.TestCase):
         self.addCleanup(setattr, self.board, "choice", 0)
         reply = self.board.start(env.readings[-1], env.request(), env.command[0])
         for step in range(900):
-            self.board.choice = step // 60 % 3
+            self.board.choice = step // 60 % 4
             reply = env.obey(self.board, reply)
             self.assertEqual(reply.controller, self.board.choice)
             self.assertFalse(env.outcome[2], step)
@@ -172,6 +177,38 @@ class ControllerTest(unittest.TestCase):
                     self.assertAlmostEqual(float(np.clip(total, -LIMIT, LIMIT)), common, places=6)
             self.assertEqual(np.abs(parts).max() > 0, choice > 0)
 
+    def test_mpc_in_c_finds_the_best_plan_even_at_the_motor_limit(self):
+        """O mesmo plano da busca em Python, com dupla precisão, em estados sorteados. Muitos passam do limite."""
+        plan, rng, limited = controller(MPC)(ImuEnv()).base, np.random.default_rng(0), 0
+        for _ in range(400):
+            state = rng.normal(0, [0.05, 0.25, 0.10, 1.0])
+            speeds = np.clip(rng.uniform(-0.25, 0.25) + np.cumsum(rng.normal(0, 0.01, 15)), -0.25, 0.25)
+            future = np.zeros((15, 4))
+            future[:, 0], future[:, 1] = np.cumsum(speeds) * 0.008, speeds
+            found = (ctypes.c_float * 16)()  # o plano, e depois as voltas
+            self.board.code.mpc_planeja(found, (ctypes.c_float * 4)(*state), (ctypes.c_float * 15)(*speeds))
+            pull = plan.forced.T @ plan.weights.W @ (plan.free @ state - future.ravel())
+            best = box_qp(plan.H, pull, plan.limit)
+            np.testing.assert_allclose(found[:15], best, atol=1e-5)
+            limited += np.abs(best).max() == plan.limit
+        self.assertGreater(limited, 100)
+
+    def test_dashboard_shows_the_plan_of_the_mpc(self):
+        self.addCleanup(setattr, self.board, "choice", 0)
+        self.board.choice = 3
+        env, options = scenario("plano", 4)
+        env.reset(seed=4, options=options)
+        reply = self.board.start(env.readings[-1], env.request(), env.command[0])
+        for _ in range(200):
+            ahead, tilt = -env.error[0], env.read[0]
+            plan = inside(self.board, reply)["plano"]
+            total = np.clip(plan["torques"][0] + plan["soma"], -LIMIT, LIMIT)
+            self.assertAlmostEqual(total, LIMIT * reply.action[0], places=6)
+            self.assertAlmostEqual(plan["agora"][0], ahead, places=5)
+            self.assertLess(abs(plan["agora"][1] - tilt), 0.05)  # conta do equilíbrio, que muda com a perna
+            self.assertEqual({len(plan[name]) for name in ("torques", "posicao", "pedido", "inclinacao")}, {15})
+            reply = env.obey(self.board, reply)
+
     def test_mirror_follows_the_board_and_tells_when_it_is_another_one(self):
         for data, same in ((self.data, True), (dict(self.data, **{"classicos_dados.h": weaker(self.data)}), False)):
             board, mirror = Local(self.data), Local(data)
@@ -201,6 +238,39 @@ class ControllerTest(unittest.TestCase):
         far = Wifi("127.0.0.1")
         self.addCleanup(far.close)
         self.assertIsNone(inside(far, reply))
+
+    def test_peak_torque_is_only_for_the_network_and_ends_when_the_motor_is_hot(self):
+        """Robô segurado inclinado, sem cair: o controlador força até o motor esquentar. A conta é a de real_env.py."""
+        self.addCleanup(setattr, self.board, "choice", 0)
+        rng = np.random.default_rng(0)
+        for choice in range(4):
+            env, options = scenario("plano", 3)
+            env.reset(seed=3, options=options)
+            still, request, asked, heat = env.readings[-1], env.request(), [], 0.0
+
+            def leaning():
+                reading = still.copy()
+                reading[:6] += rng.normal(0, 1e-3, 6)  # leituras idênticas desligariam os motores
+                reading[0] += 0.3
+                return reading
+
+            self.board.choice = choice
+            reply = self.board.start(leaning(), request, env.command[0])
+            for _ in range(800):
+                for tick, torque in enumerate(reply.torque):
+                    if tick and choice:
+                        torque = self.board.half(leaning()).torque[1]
+                    hot = STEADY + (PEAK - STEADY) * np.clip((1 - heat) / 0.2, 0, 1)
+                    asked.append(np.abs(torque).max())
+                    self.assertLessEqual(asked[-1], min(hot, LIMIT if choice else PEAK) + 1e-5)
+                    heat += (asked[-1] ** 2 / STEADY**2 - heat) * period / HEATING
+                reply = self.board.advance([leaning(), leaning()], request)
+                self.assertEqual(reply.halt, 0)
+            if choice:
+                self.assertAlmostEqual(max(asked), LIMIT, places=6)
+            else:
+                self.assertGreater(max(asked), 1.2 * LIMIT)
+            self.assertLess(asked[-1], 1.1 * STEADY)
 
     def test_unknown_controller_gets_no_answer(self):
         env, options = scenario("plano", 3)
@@ -280,7 +350,7 @@ class ControllerTest(unittest.TestCase):
         alone = [fallen for controller, fallen, _ in seen if controller is None]
         self.assertGreater(len(alone), 400)
         self.assertTrue(alone[-1])
-        self.assertEqual(drive.panel.falls, [0, 0, 0])
+        self.assertEqual(drive.panel.falls, [0, 0, 0, 0])
         self.assertEqual(seen[-1], (1, False, 2))  # o mesmo LQR, em pé, na tentativa seguinte
 
     def test_dashboard_commands_reach_the_pilot_and_noise_does_not(self):

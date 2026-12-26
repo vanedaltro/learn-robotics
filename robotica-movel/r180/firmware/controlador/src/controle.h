@@ -54,6 +54,8 @@ typedef struct {
     Leitura leitura;
     FiltroVelocidade filtro;
     float acao[CONTROLE_ACOES];
+    float pico;              // maior torque que o controlador pode pedir, em N·m
+    float calor;             // do motor mais exigido: 1 é o que ele aguenta sem parar
     float servo[2];          // ângulo pedido a cada servo, já com o limite de velocidade
     float angulos[2];        // ângulo de cada roda em relação ao chão
     float x, y, velocidade;  // odometria
@@ -68,7 +70,7 @@ void controle_inicia(Controle *c, const Leitura *leitura, const Pedido *pedido, 
 void controle_sente(Controle *c, const Leitura *leitura);
 void controle_pede(Controle *c, const Pedido *pedido);
 void controle_entrada(const Controle *c, float entrada[CONTROLE_ENTRADAS]);
-void controle_age(Controle *c, const float acao[CONTROLE_ACOES]);
+void controle_age(Controle *c, const float acao[CONTROLE_ACOES], float pico);
 void controle_atua(Controle *c, Comando *comando);
 
 float controle_perna(const Controle *c); // comprimento médio das pernas, pelo ângulo pedido aos servos

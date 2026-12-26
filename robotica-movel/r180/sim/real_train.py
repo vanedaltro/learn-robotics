@@ -6,12 +6,12 @@ O professor conhece os defeitos de cada robô e responde o torque comum. Giro e 
 sabia fazer isso: assim ela não esquece as aulas dos cadernos 25 e 26.
 
 Um quarto dos ensaios tem robôs muito diferentes do normal. Sem isso eles eram cerca de 3% do treino, e era neles que a
-rede caía mais que o LQR. Metade tem terreno grande: na prova final a rede perdeu do LQR no degrau, e um degrau perto do
-tamanho da prova era 0,2% do treino.
+rede caía mais que o LQR. Mais da metade tem terreno grande: na prova final a rede perdeu do LQR no degrau, que quase
+não aparecia no treino. Quando a lombada perdeu espaço para ele, a rede piorou nela.
 """
 
 import sys
-from math import cos
+from math import cos, radians, sin
 
 import numpy as np
 import torch
@@ -19,17 +19,22 @@ from stable_baselines3 import PPO
 
 from .body_env import LIMIT, Schedule, draw_body, draw_plan
 from .drive import MOTOR, SOFT
+from .imu_env import GRAVITY
 from .imu_lateral import LEGS, MORE_RAMPS, lesson, rehearse, winnable
 from .imu_teacher import KnowingMPC, Teacher
 from .imu_train import WORKERS, new_model, teach
 from .legs import length_for
 from .real_env import RealEnv, RealTerrainEnv
 from .rl_train import FOLDER
+from .sensor_bench import radius
 
-NAME, BLOCK = "corpo_imu_degrau_{}", 163
+NAME, BLOCK = "corpo_imu_firme_{}", 166
 # parte dos ensaios com terreno grande, e quais
-STRONG = 0.75, ("rampa", "rampa", "lombada", "lombada", "queda", "queda", "meia rampa", "lateral")
+STRONG = 0.85, (*["rampa"] * 3, *["lombada"] * 4, "queda", "queda", "meia rampa", "lateral")
 DIFFERENT, RANGE = 0.25, (1.2, 1.7)  # parte dos ensaios com robôs muito diferentes, e quanto (1 é o normal)
+CALM = 0.05, 0.25  # parte do torque máximo: abaixo da primeira o professor é firme, acima da segunda é suave
+RAMP_START = 0.3  # m
+LATE = 3, 5  # atraso em períodos de 4 ms: até o primeiro ele pode ser firme, a partir do segundo é sempre suave
 
 
 def varied(rng, duration, kinds=MORE_RAMPS, strong=STRONG):
@@ -42,19 +47,41 @@ def varied(rng, duration, kinds=MORE_RAMPS, strong=STRONG):
 class KnowingLQR(KnowingMPC):
     """LQR com o estado verdadeiro, previsto para quando o torque chega às rodas.
 
-    O MPC do caderno 22 era mais preciso, mas caía três vezes mais que o LQR no degrau e na lateral.
+    O MPC do caderno 22 era mais preciso, mas caía três vezes mais que o LQR no degrau e na lateral. Este é firme
+    perto do equilíbrio e suave quando precisa de muito torque, ou quando o robô demora a obedecer.
     """
 
-    def __init__(self, env, distance=0.02, effort=0.0035, lever=0.03):
+    def __init__(self, env, distance=0.02, firm=0.0125, effort=0.0035, lever=0.03):
         super().__init__(env, drop=0.0, reach=np.inf)
         self.schedule, self.lever = Schedule(env.design, distance, effort), lever
+        self.firm = Schedule(env.design, float(np.interp(env.robot.delay, LATE, (firm, distance))), effort)
 
     def common(self, env):
         length = float(np.mean(length_for(env.command)))
         state = self.now(env)
         # now traz a velocidade do quadril. O LQR usa o erro da velocidade de um ponto lever metros acima do eixo
         state[1] -= env.target()[3] * cos(env.error[2]) + (length - self.lever) * state[3]
-        return float(-self.schedule(length)[0] @ state)
+        hold, tilt = holding(env)
+        state[2] -= tilt
+        soft, firm = (hold - float(gains(length)[0] @ state) for gains in (self.schedule, self.firm))
+        hurry = np.interp(abs(soft) / (LIMIT * env.PEAK), CALM, (0, 1))
+        return hurry * soft + (1 - hurry) * firm
+
+
+def holding(env):
+    """Torque por roda e inclinação do corpo que seguram o robô parado na rampa. Fora dela, zero.
+
+    Sem isto, o LQR só faz força para segurar o robô depois de escorregar alguns milímetros.
+    """
+    scene, data, wheels = getattr(env, "scene", None), env.data, list(env.legs.wheel_body)
+    axle = data.xpos[wheels].mean(axis=0)
+    if scene is None or scene.kind != "rampa" or axle[0] < RAMP_START:
+        return 0.0, 0.0
+    masses = env.model.body_mass.copy()
+    pull = masses.sum() * GRAVITY * radius * sin(radians(scene.size))
+    masses[wheels] = 0
+    arm = np.linalg.norm(masses @ data.xipos / masses.sum() - axle)
+    return pull / 2, pull / (masses.sum() * GRAVITY * arm)
 
 
 class RealTeacher(Teacher):

@@ -21,13 +21,13 @@ from .export_c import FOLDER
 
 START, STEP, OUTPUT, ERROR, HALF = 1, 2, 3, 4, 5
 HALTS = "", "tombou", "sensor", "atraso"  # na ordem de seguranca.h
-NETWORK, CONTROLLERS = 0, ("rede", "LQR", "PID")  # na ordem de protocolo.h
+NETWORK, CONTROLLERS = 0, ("rede", "LQR", "PID", "MPC")  # na ordem de protocolo.h
 MARK = b"\xa5\x5a"
 BAUD, PORT = 921_600, 5179
 BOOT = 0.8  # segundos até o controlador responder depois de ligar
-DATA = "rede_dados.h", "controle_dados.h", "classicos_dados.h"  # gerados por sim.export_c
+DATA = "rede_dados.h", "controle_dados.h", "classicos_dados.h", "mpc_dados.h"  # gerados por sim.export_c
 # o que também roda no computador
-PORTABLE = "classicos.c", "controle.c", "rede.c", "protocolo.c", "seguranca.c", "sessao.c"
+PORTABLE = "classicos.c", "controle.c", "mpc.c", "rede.c", "protocolo.c", "seguranca.c", "sessao.c"
 TRIES, WAIT = 10, 0.05  # tentativas por passo e segundos de espera em cada uma
 
 Reply = namedtuple("Reply", "step controller action torque servo micros halt")
@@ -247,6 +247,12 @@ class Local(Board):
         values = (ctypes.c_float * 10)()
         self.code.computador_classico(values)
         return np.array(values)
+
+    def plan(self):
+        """O plano do MPC: torque dele, torque da soma e voltas; e uma linha por passo, como em computador.c."""
+        summary, steps = (ctypes.c_float * 3)(), ((ctypes.c_float * 6) * 15)()
+        self.code.computador_mpc(summary, steps)
+        return np.array(summary), np.array(steps)
 
     def inputs(self):
         """As 296 entradas que o C montou na última decisão."""

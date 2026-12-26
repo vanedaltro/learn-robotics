@@ -25,7 +25,7 @@ pub const CSS: &str = "
     #mapa { width: 41; height: 22; }
     #desenho { height: 20; width: 37; }
     #placar { width: 1fr; height: 8; }
-    #comandos { height: 1; margin-top: 1; }
+    #comandos { height: 1; }
     .quadro {
         width: 1fr; height: 15; padding: 0 1; margin-right: 1;
         border: round #32476b; border-title-color: #e6eefb;
@@ -39,14 +39,14 @@ pub const CSS: &str = "
         width: 1fr; height: 1fr; margin-right: 1; padding: 0 1;
         border: round #32476b; border-title-color: #e6eefb; color: #8298b8;
     }
-    Button { height: 1; min-width: 6; border: none; padding: 0 1; margin-right: 1; background: #1d2c4a; color: #e6eefb; }
+    Button { width: auto; height: 1; min-width: 6; border: none; padding: 0 1; margin-right: 1; background: #1d2c4a; color: #e6eefb; }
     Button:hover { background: #32476b; }
     Button.ativo { background: #67e8c0; color: #0a1020; bold: true; }
 ";
 
 const TITULO: &str = "R180 · o ESP32 no controle do robô simulado";
 const ESPERANDO: &str = "Esperando a simulação. Em outro terminal: python -m sim.pilotar --usb";
-const CONTROLADORES: [&str; 3] = ["rede", "LQR", "PID"];
+const CONTROLADORES: [&str; 4] = ["rede", "LQR", "PID", "MPC"];
 
 const ENTRADAS: u64 = 100;
 const SAIDAS: u64 = 200;
@@ -80,11 +80,12 @@ const fn comando(rotulo: &'static str, tecla: char, palavra: &'static str) -> Co
     Comando { rotulo, tecla, palavra }
 }
 
-/// Os três primeiros seguem a ordem de CONTROLADORES.
-pub const COMANDOS: [Comando; 7] = [
+/// Os quatro primeiros seguem a ordem de CONTROLADORES.
+pub const COMANDOS: [Comando; 8] = [
     comando("1 rede", '1', "rede"),
     comando("2 LQR", '2', "LQR"),
     comando("3 PID", '3', "PID"),
+    comando("4 MPC", '4', "MPC"),
     comando("R recomeça", 'r', "recomeça"),
     comando("E empurra", 'e', "empurra"),
     comando("L de lado", 'l', "lado"),
@@ -133,8 +134,8 @@ fn saidas(e: &Estado) -> Vec<String> {
         acao("pernas juntas", e.acao[2]),
         acao("pernas opostas", e.acao[3]),
         String::new(),
-        medida("roda esquerda", e.torque[0], "mN·m", 25.0),
-        medida("roda direita", e.torque[1], "mN·m", 25.0),
+        medida("roda esquerda", e.torque[0], "mN·m", 35.0),
+        medida("roda direita", e.torque[1], "mN·m", 35.0),
         medida("servo esquerdo", e.servo[0], "°", 15.0),
         medida("servo direito", e.servo[1], "°", 15.0),
     ]
@@ -273,7 +274,7 @@ const TORQUES_TITULO: &str = " Torque das rodas ";
 fn graficos(session: &Session) -> Node {
     let (verde, laranja) = (cor(103, 232, 192), cor(255, 201, 120));
     let corpo = grafico(CORPO, CORPO_TITULO, 10.0, "°", [("inclinação", verde), ("rolagem", laranja)]);
-    let torques = grafico(TORQUES, TORQUES_TITULO, 25.0, "mN·m", [("esquerda", verde), ("direita", laranja)]);
+    let torques = grafico(TORQUES, TORQUES_TITULO, 35.0, "mN·m", [("esquerda", verde), ("direita", laranja)]);
     let nos = vec![continua(session, CORPO, corpo), continua(session, TORQUES, torques)];
     Node::row(4, nos).with_id("graficos")
 }

@@ -1,6 +1,6 @@
-//! A conta de cada controlador por dentro: os neurônios da rede, as parcelas do LQR e os dois laços do PID.
+//! A conta de cada controlador por dentro: os neurônios da rede, as parcelas do LQR, os dois laços do PID e o plano do MPC.
 
-use crate::estado::{Dentro, Estado};
+use crate::estado::{Dentro, Estado, Plano};
 use crate::tela::barra;
 use termite::{Color, DrawText, Style};
 
@@ -107,6 +107,95 @@ fn pid(e: &Estado, c: &[f64; 10]) -> Vec<DrawText> {
     ]
 }
 
+/// Tamanho dos desenhos do plano do MPC, em letras: duas colunas por passo, e dois pontos de altura por letra.
+const PLANO_LINHAS: usize = 6;
+const PASSO_COLUNAS: usize = 2;
+
+/// Pinta pontos de duas alturas por letra. `cor` recebe a linha e a coluna de pontos.
+fn pintura(x: usize, y: usize, colunas: usize, cor: impl Fn(usize, usize) -> Color) -> Vec<DrawText> {
+    let letra = |linha: usize, coluna: usize| DrawText {
+        x: (x + coluna) as i16,
+        y: (y + linha) as i16,
+        text: "▀".into(),
+        style: Style::new().with_foreground(cor(2 * linha, coluna)).with_background(cor(2 * linha + 1, coluna)),
+    };
+    (0..PLANO_LINHAS).flat_map(|linha| (0..colunas).map(move |coluna| (linha, coluna))).map(|(l, c)| letra(l, c)).collect()
+}
+
+const VAZIO: Color = Color::Rgb(16, 25, 45);
+const EIXO: Color = Color::Rgb(50, 71, 107);
+
+/// Uma barra por passo, para cima ou para baixo do meio. A primeira é a que vai para as rodas.
+fn barras(x: usize, y: usize, torques: &[f64]) -> Vec<DrawText> {
+    let meio = PLANO_LINHAS as f64;
+    pintura(x, y, torques.len() * PASSO_COLUNAS, |linha, coluna| {
+        let Some(torque) = torques.get(coluna / PASSO_COLUNAS).filter(|_| coluna % PASSO_COLUNAS == 0) else {
+            return VAZIO;
+        };
+        let altura = meio - linha as f64 - 0.5; // positiva acima do meio
+        let cheia = altura * torque.signum() > 0.0 && altura.abs() < meio * torque.abs() / TORQUE_MAX;
+        match (cheia, coluna < PASSO_COLUNAS) {
+            (true, _) if torque.abs() > 0.999 * TORQUE_MAX => RUIM,
+            (true, true) => FORTE,
+            (true, false) => LARANJA,
+            (false, _) if altura.abs() < 1.0 => EIXO,
+            _ => VAZIO,
+        }
+    })
+}
+
+/// Uma curva, um ponto por passo a partir de agora. `outra` fica por trás, apagada. As duas cabem na altura, e o eixo
+/// do zero sempre aparece.
+fn curva(x: usize, y: usize, valores: &[f64], outra: &[f64], minimo: f64) -> Vec<DrawText> {
+    let maior = valores.iter().chain(outra).fold(minimo, |maior, v| maior.max(v.abs()));
+    let ultimo = (2 * PLANO_LINHAS - 1) as f64;
+    let linha_de = |v: f64| ((1.0 - v / maior) / 2.0 * ultimo).round() as usize;
+    pintura(x, y, valores.len() * PASSO_COLUNAS, |linha, coluna| {
+        let em = |serie: &[f64]| serie.get(coluna / PASSO_COLUNAS).is_some_and(|v| linha_de(*v) == linha);
+        match (em(valores), em(outra)) {
+            (true, _) => FORTE,
+            (_, true) => FRACO,
+            _ if linha == linha_de(0.0) => EIXO,
+            _ => VAZIO,
+        }
+    })
+}
+
+fn mpc(e: &Estado, p: &Plano) -> Vec<DrawText> {
+    let desde = |agora: f64, depois: &[f64]| std::iter::once(agora).chain(depois.iter().copied()).collect::<Vec<_>>();
+    let (posicao, pedido) = (desde(p.agora[0], &p.posicao), desde(0.0, &p.pedido));
+    let inclinacao = desde(p.agora[1], &p.inclinacao);
+    let ponta = |serie: &[f64]| serie.last().copied().unwrap_or(0.0);
+    let presos = p.torques.iter().filter(|t| t.abs() > 0.999 * TORQUE_MAX).count();
+    let (segundo, terceiro) = (33, 68);
+    let mut tudo = vec![
+        texto(0, 0, "15 torques, de -25 a 25 mN·m", FRACO),
+        texto(segundo, 0, "posição: prevista e pedida (cinza)", FRACO),
+        texto(terceiro, 0, "inclinação: prevista", FRACO),
+    ];
+    tudo.extend(barras(0, 1, &p.torques));
+    tudo.extend(curva(segundo, 1, &posicao, &pedido, 0.005));
+    tudo.extend(curva(terceiro, 1, &inclinacao, &[], 1f64.to_radians()));
+    let agora_e_fim = |x: usize, largura: usize| texto(x, 7, format!("agora{:>1$}", "+120 ms", largura - 5), FRACO);
+    tudo.extend([
+        agora_e_fim(0, 30),
+        agora_e_fim(segundo, 32),
+        agora_e_fim(terceiro, 32),
+        texto(segundo, 8, format!("{:+.1} → {:+.1} mm", 1000.0 * p.agora[0], 1000.0 * ponta(&posicao)), TEXTO),
+        texto(terceiro, 8, format!("{:+.2} → {:+.2} °", p.agora[1].to_degrees(), ponta(&inclinacao).to_degrees()), TEXTO),
+        texto(0, 8, format!("no limite: {presos} de {} · voltas: {}", p.torques.len(), p.voltas), TEXTO),
+    ]);
+    let primeiro = p.torques.first().copied().unwrap_or(0.0);
+    tudo.push(texto(
+        0,
+        9,
+        format!("primeiro do plano {:+.2}  +  soma do erro {:+.2} mN·m", 1000.0 * primeiro, 1000.0 * p.soma),
+        LARANJA,
+    ));
+    tudo.push(resultado(10, e.acao[0]));
+    tudo
+}
+
 /// O desenho do controlador no comando, em 102 colunas por 12 linhas.
 pub fn desenha(e: &Estado) -> Vec<DrawText> {
     let Some(d) = &e.dentro else {
@@ -116,6 +205,7 @@ pub fn desenha(e: &Estado) -> Vec<DrawText> {
     let mut tudo = match (e.controlador.as_str(), conta) {
         ("LQR", Ok(conta)) => lqr(e, conta),
         ("PID", Ok(conta)) => pid(e, conta),
+        ("MPC", _) => d.plano.as_ref().map(|plano| mpc(e, plano)).unwrap_or_default(),
         _ => rede(e, d),
     };
     tudo.push(if e.placa == "computador" {
@@ -158,9 +248,32 @@ mod tests {
     }
 
     #[test]
+    fn o_mpc_mostra_o_plano_e_marca_o_limite() {
+        let mut e = exemplo("MPC");
+        let mut torques = vec![0.010; 15];
+        torques[1] = -TORQUE_MAX;
+        let plano = Plano {
+            torques, soma: -0.002, voltas: 3, agora: [-0.014, 0.02], posicao: vec![-0.002; 15], pedido: vec![0.03; 15],
+            inclinacao: vec![0.0; 15],
+        };
+        e.dentro = Some(Dentro { confere: true, plano: Some(plano), ..Dentro::default() });
+        let desenho = desenha(&e);
+        let texto = linhas(&e);
+        for esperado in ["no limite: 1 de 15", "voltas: 3", "-14.0 → -2.0 mm", "+10.00  +  soma do erro -2.00", "✔"] {
+            assert!(texto.contains(esperado), "faltou {esperado:?} em:\n{texto}");
+        }
+        assert!(desenho.iter().all(|t| t.x >= 0 && t.x as usize + t.text.chars().count() <= 102 && (0..12).contains(&t.y)));
+        // A barra no limite é a segunda, para baixo e vermelha
+        let em = |x: i16, y: i16| desenho.iter().find(|t| (t.x, t.y) == (x, y)).expect("há um ponto").style;
+        assert_eq!(em(2, 6), Style::new().with_foreground(RUIM).with_background(RUIM));
+        assert_eq!(em(2, 1), Style::new().with_foreground(VAZIO).with_background(VAZIO));
+        assert_eq!(em(0, 3), Style::new().with_foreground(FORTE).with_background(FORTE));
+    }
+
+    #[test]
     fn cada_neuronio_tem_o_seu_ponto() {
         let mut e = exemplo("rede");
-        e.dentro = Some(Dentro { confere: false, entrada: vec![0; 296], camadas: vec![vec![0; 256]; 2], conta: vec![] });
+        e.dentro = Some(Dentro { confere: false, entrada: vec![0; 296], camadas: vec![vec![0; 256]; 2], ..Dentro::default() });
         let antes = desenha(&e);
         assert!(antes.last().expect("há desenho").text.starts_with('✖'));
         e.dentro.as_mut().expect("acabou de entrar").camadas[1][255] = 9;

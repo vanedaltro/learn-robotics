@@ -56,12 +56,12 @@ def layers(name=NETWORK):
     return [(state[f"{p}.weight"].double().numpy(), state[f"{p}.bias"].double().numpy()) for p in parts]
 
 
-def leveling():
+def leveling(name=NETWORK):
     """Potência de 2 por sinal de entrada. Multiplica o sinal e divide os pesos dele: a rede não muda.
 
     Sem isso, os poucos sinais com pesos grandes obrigam todos os outros a usar um passo grosso.
     """
-    largest = np.abs(layers()[0][0]).max(axis=0)
+    largest = np.abs(layers(name)[0][0]).max(axis=0)
     return 2.0 ** np.round(np.log2(largest / np.median(largest)))
 
 
@@ -74,20 +74,21 @@ def forward(x, weights, touch=lambda site, x: x):
     return x
 
 
-def signals(observations):
+def signals(observations, name=NETWORK):
     """O que passa em cada ponto da rede exata, para escolher os passos."""
     seen = {}
-    forward(observations, layers(), lambda site, x: seen.setdefault(site, x))
+    forward(observations, layers(name), lambda site, x: seen.setdefault(site, x))
     return seen
 
 
 class Quantized:
     """Mesma chamada das redes do SB3, com pesos e sinais arredondados."""
 
-    def __init__(self, bits, exponents):
-        self.bits, self.exponents = bits, exponents
-        (first, bias), *others = layers()
-        self.scale = leveling() if bits.level else 1.0
+    def __init__(self, bits, exponents, name=NETWORK, peak=1.0):
+        self.bits, self.exponents, self.name = bits, exponents, name
+        self.top = np.array([peak, 1, 1, 1])  # a maior ação. peak é o do torque comum, como em BodyEnv.PEAK
+        (first, bias), *others = layers(name)
+        self.scale = leveling(name) if bits.level else 1.0
         sizes = bits.weights, bits.weights, bits.last or bits.weights
         exact = [(first / self.scale, bias), *others]
         self.steps = [best_exponent(w, size) if size else None for size, (w, _) in zip(sizes, exact)]
@@ -101,14 +102,14 @@ class Quantized:
         return forward(np.asarray(observations, float) * self.scale, self.weights, self._signal)
 
     def predict(self, observation, deterministic=True):
-        return np.clip(self.act(observation), -1, 1), None
+        return np.clip(self.act(observation), -self.top, self.top), None
 
 
-def exponents(bits, seen):
+def exponents(bits, seen, name=NETWORK):
     if not bits.signals:
         return {}
     if bits.level:
-        seen = {**seen, SITES[0]: seen[SITES[0]] * leveling()}
+        seen = {**seen, SITES[0]: seen[SITES[0]] * leveling(name)}
     return {site: best_exponent(x, bits.signals) for site, x in seen.items()}
 
 
@@ -131,21 +132,23 @@ FINALIST = "pesos 8 (última 16), sinais 16, nivelada"
 
 def record(job):
     """As entradas que a rede exata viu em um ensaio."""
-    scene, seed = job
-    exact, seen = Quantized(CASES["original"], {}), []
+    name, place, scene, seed = job
+    env, seen = place(name, scene != "plano"), []
+    exact = Quantized(CASES["original"], {}, name, env.PEAK)
 
     class Spy:
         def predict(self, observation, deterministic=True):
             seen.append(observation)
             return exact.predict(observation)
 
-    trial(world(NETWORK, scene != "plano"), lambda env: Spy(), scene, seed)
+    trial(env, lambda env: Spy(), scene, seed)
     return np.array(seen)
 
 
-def recordings(pool):
-    """Metade dos robôs escolhe os passos, a outra metade mede o erro."""
-    parts = [list(pool.map(record, [(scene, CALIBRATION + half + i) for scene in SCENES for i in range(10)]))
+def recordings(pool, name=NETWORK, place=world, scenes=SCENES):
+    """Metade dos robôs escolhe os passos, a outra metade mede o erro. place cria o ambiente."""
+    parts = [list(pool.map(record, [
+        (name, place, scene, CALIBRATION + half + i) for scene in scenes for i in range(10)]))
              for half in (0, 10)]
     return [np.concatenate(part) for part in parts]
 

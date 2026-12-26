@@ -1,6 +1,6 @@
 # Controlador do ESP32
 
-Recebe as leituras dos sensores e devolve o torque de cada roda e o ângulo de cada servo. Quem decide é a rede, o LQR ou o PID, e dá para trocar com o robô andando. **Nenhum pino é acionado além da serial**: os comandos voltam para o simulador.
+Recebe as leituras dos sensores e devolve o torque de cada roda e o ângulo de cada servo. Quem decide é a rede, o LQR, o PID ou o MPC, e dá para trocar com o robô andando. **Nenhum pino é acionado além da serial**: os comandos voltam para o simulador.
 
 Para instalar e usar, veja o [README de cima](../README.md).
 
@@ -10,8 +10,9 @@ Comece por `sessao.c`: ele mostra o ciclo inteiro em poucas linhas.
 
 | Arquivo | Responsabilidade | Depende do ESP32? |
 |---|---|---|
-| `controle.c` | velocidade, posição, histórico, as 296 entradas e os comandos. Vale para os três controladores | não |
-| `classicos.c` | o LQR e o PID | não |
+| `controle.c` | velocidade, posição, histórico, as 296 entradas e os comandos. Vale para os quatro controladores | não |
+| `classicos.c` | o LQR, o PID e o que o MPC pede | não |
+| `mpc.c` | o planejador do MPC: a busca pelos melhores 15 torques | não |
 | `seguranca.c` | quando desligar os motores. Não conhece o controlador | não |
 | `rede.c` | a rede quantizada, só com inteiros | não; usa a instrução MAC16 se ela existir |
 | `protocolo.c` | quadros, CRC e formato das mensagens | não |
@@ -22,7 +23,7 @@ Comece por `sessao.c`: ele mostra o ciclo inteiro em poucas linhas.
 | `main.c` | copia os pesos para a RAM e liga as tarefas | sim |
 | `../computador.c` | o mesmo controlador como biblioteca do computador, para os testes | não |
 
-`rede_dados.h`, `controle_dados.h` e `classicos_dados.h` são gerados por `python -m sim.export_c`, a partir da rede treinada, das medidas do simulador e dos ganhos usados nas provas. Não edite: mude o Python e gere de novo.
+`rede_dados.h`, `controle_dados.h`, `classicos_dados.h` e `mpc_dados.h` são gerados por `python -m sim.export_c`, a partir da rede treinada, das medidas do simulador dos ganhos usados nas provas e do modelo linear do robô. Não edite: mude o Python e gere de novo.
 
 ## O que acontece em cada decisão
 
@@ -34,7 +35,7 @@ Comece por `sessao.c`: ele mostra o ciclo inteiro em poucas linhas.
 
 ## Desligamento de segurança
 
-`seguranca.c` confere cada leitura **antes** do controlador e vale igual para a rede, o LQR e o PID. Ao cortar, as rodas ficam sem força e os servos param onde estavam.
+`seguranca.c` confere cada leitura **antes** do controlador e vale igual para os quatro controladores. Ao cortar, as rodas ficam sem força e os servos param onde estavam.
 
 | Motivo | Quando |
 |---|---|
@@ -47,7 +48,7 @@ Comece por `sessao.c`: ele mostra o ciclo inteiro em poucas linhas.
 - **A vigia roda separada**, a cada 10 ms, em `main.c`. Se o cabo sair ou uma decisão travar, ela corta mesmo sem mensagem.
 - **De onde vêm os 30°:** em 320 travessias difíceis, 260 terminaram em pé, e nenhuma delas passou de 22,8° de inclinação ou 28,4° de rolagem.
 
-No ESP32 de verdade, por USB, os quatro tipos de leitura ruim, a IMU travada e o silêncio desligaram os três controladores. A IMU travada levou 40 ms. Um ensaio normal de 900 decisões passou sem corte.
+No ESP32 de verdade, por USB, os quatro tipos de leitura ruim, a IMU travada e o silêncio desligaram a rede, o LQR e o PID. A IMU travada levou 40 ms. Um ensaio normal de 900 decisões passou sem corte.
 
 **O que ela não percebe:** um encoder parado, porque segurar o robô na rampa também exige força com a roda parada; e uma IMU que erra devagar.
 
@@ -57,7 +58,8 @@ No ESP32 de verdade, por USB, os quatro tipos de leitura ruim, a IMU travada e o
 
 - **LQR:** quatro ganhos, sobre posição, velocidade, inclinação e giro, que mudam com o comprimento da perna. Soma um termo do erro acumulado.
 - **PID:** a posição pede velocidade, a velocidade pede inclinação e a inclinação pede torque. O laço de velocidade anda a cada 20 ms.
-- **Rumo e pernas** são iguais nos dois: um PD para o rumo, e o servo no ângulo do comprimento pedido.
+- **MPC:** a cada 8 ms, planeja os torques dos próximos 120 ms e usa só o primeiro. Também soma um termo do erro acumulado, a cada 4 ms.
+- **Rumo e pernas** são iguais nos três: um PD para o rumo, e o servo no ângulo do comprimento pedido.
 
 Eles decidem a cada 4 ms, com uma leitura nova. Por isso há uma mensagem a mais no meio de cada passo de 8 ms:
 
@@ -67,6 +69,17 @@ clássicos  PASSO ─ decide 4 ms ─ MEIO ─ decide 4 ms ─ PASSO
 ```
 
 Na troca, quem assume começa sem erro acumulado. A estimativa e o histórico continuam, então a rede não perde a memória enquanto um clássico dirige.
+
+### O MPC por dentro
+
+O LQR calcula o torque de agora. O MPC pergunta: *que 15 torques, um a cada 8 ms, seguem melhor o pedido sem passar do limite do motor?* Os ajustes são os das provas (`imu mpc+soma`).
+
+1. **O modelo:** estado seguinte = A · estado + B · torque, com posição, velocidade, inclinação e giro.
+2. **O custo** soma erro e esforço dos 15 passos e vira uma conta só, ½ uᵀHu + fᵀu. A matriz H não muda e vem pronta de `sim/export_c.py`. A cada plano só se calcula f, com o estado e o pedido de agora.
+3. **Sem limite no caminho,** a resposta é uma multiplicação: u = −H⁻¹f. É o que acontece quase sempre.
+4. **Com torque no limite,** `busca` prende nele os torques que passariam, melhora os outros e repete, até nada mais ganhar com a troca. É o método do conjunto ativo. Ela para em 25 voltas, para o tempo nunca passar do previsto. O plano respeita o limite do motor em qualquer volta.
+
+O pedido chega à placa em quatro instantes à frente. Entre eles, a velocidade vai em linha reta.
 
 **Para incluir outro controlador:** escreva uma função que recebe o `Controle` e devolve as quatro ações, dê um número a ela em `protocolo.h` e uma linha em `pensa`, em `sessao.c`. No Python, acrescente o nome em `CONTROLLERS`, em `sim/placa.py`, e uma tecla em `sim/pilotar.py`. No painel, acrescente o nome em `CONTROLADORES` e em `COMANDOS`, em `tela.rs`, e aumente o `placar` em `estado.rs`.
 
@@ -104,7 +117,7 @@ Sem o arquivo, o Wi-Fi nem liga. A senha fica gravada dentro do programa, na mem
 python -m unittest tests.test_hil tests.test_export_c   # na pasta do projeto
 ```
 
-Eles compilam estes arquivos no computador e conferem que as 296 entradas batem com as do treino, que a rede, o LQR e o PID agem como os do Python, e que mensagem estragada, repetida ou pulada é tratada certo. `tests.test_seguranca` provoca cada falha com os três controladores. Também trocam de controlador a cada meio segundo com o robô andando.
+Eles compilam estes arquivos no computador e conferem que as 296 entradas batem com as do treino, que a rede, o LQR, o PID e o MPC agem como os do Python, que o plano do MPC é o melhor mesmo no limite do motor, e que mensagem estragada, repetida ou pulada é tratada certo. `tests.test_seguranca` provoca cada falha com os quatro controladores. Também trocam de controlador a cada meio segundo com o robô andando.
 
 ## Antes de ligar motores de verdade
 

@@ -7,7 +7,7 @@ pub struct Estado {
     pub placa: String,
     /// Falso enquanto a simulação anda sem a placa.
     pub conectada: bool,
-    /// Quem a placa disse que decidiu: rede, LQR ou PID. Sem placa, nenhum.
+    /// Quem a placa disse que decidiu: rede, LQR, PID ou MPC. Sem placa, nenhum.
     pub controlador: String,
     /// Por que a placa desligou os motores: tombou, sensor ou atraso. Vazio se estão ligados.
     pub parada: String,
@@ -18,8 +18,8 @@ pub struct Estado {
     pub semente: u64,
     pub ensaio: u32,
     pub ensaios: u32,
-    /// Rede, LQR e PID, nesta ordem.
-    pub placar: [Pontos; 3],
+    /// Rede, LQR, PID e MPC, nesta ordem.
+    pub placar: [Pontos; 4],
     /// Vazio nas cenas sem mapa.
     pub mapa: Vec<Obstaculo>,
     /// Onde o robô está de verdade: x e y em m e rumo em rad.
@@ -59,6 +59,24 @@ pub struct Dentro {
     pub camadas: Vec<Vec<i8>>,
     /// LQR ou PID: dez números em m, rad, s e N·m, na ordem de `computador_classico`, em `controlador/computador.c`.
     pub conta: Vec<f64>,
+    /// Só com o MPC no comando.
+    pub plano: Option<Plano>,
+}
+
+/// O que o MPC planeja para os próximos 120 ms, um valor a cada 8 ms, em N·m, m e rad.
+#[derive(Clone, Debug, Default, Deserialize)]
+pub struct Plano {
+    pub torques: Vec<f64>,
+    /// Torque do erro acumulado, somado ao primeiro do plano.
+    pub soma: f64,
+    /// Voltas da busca. Zero: nenhum torque chegou ao limite.
+    pub voltas: u32,
+    /// Posição e inclinação medidas agora.
+    pub agora: [f64; 2],
+    /// Onde o modelo acha que o robô estará. Conta a partir do ponto pedido agora, como o pedido.
+    pub posicao: Vec<f64>,
+    pub pedido: Vec<f64>,
+    pub inclinacao: Vec<f64>,
 }
 
 /// O desempenho de um controlador desde que a simulação abriu.
@@ -109,7 +127,8 @@ pub const EXEMPLO: &str = r#"{
     "placa": "USB /dev/cu.usbserial-0001", "conectada": true, "controlador": "LQR", "ciclo_ms": 4.01, "periodo_ms": 4.0,
     "cena": "rampa", "semente": 7, "ensaio": 2, "ensaios": 5, "caiu": false, "parada": "",
     "placar": [{"tempo": 60.0, "quedas": 1, "erro": 12.5, "esforco": 2.5}, {"tempo": 30.0, "quedas": 0, "erro": 20.0,
-               "esforco": 4.0}, {"tempo": 0.0, "quedas": 2, "erro": 0.0, "esforco": 0.0}],
+               "esforco": 4.0}, {"tempo": 0.0, "quedas": 2, "erro": 0.0, "esforco": 0.0},
+               {"tempo": 10.0, "quedas": 0, "erro": 15.0, "esforco": 3.0}],
     "mapa": [{"cor": [72, 187, 120], "x": [0.8, 2.3], "y": [-0.4, 0.4]}], "pose": [0.0, 0.0, 0.0],
     "tempo": 3.2, "duracao": 8.0,
     "entradas": {"inclinacao": 2.5, "giro": -11.0, "rolagem": 0.4, "giro_rolagem": 1.0, "rumo": -3.0,
