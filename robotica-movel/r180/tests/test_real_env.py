@@ -1,11 +1,12 @@
 import unittest
+from dataclasses import replace
 
 import mujoco as mj
 import numpy as np
 
 from sim.body_bench import controller
 from sim.body_env import LIMIT, Body, BodyEnv, draw_body
-from sim.body_terrain import HARDEST
+from sim.body_terrain import HARDEST, crossing
 from sim.drive import MOTOR
 from sim.imu_exam import toughest
 from sim.imu_gaps import COUNT
@@ -24,7 +25,7 @@ from sim.real_env import (
     real_world,
 )
 from sim.real_ppo import RealSafeEnv
-from sim.real_train import DIFFERENT, RANGE, KnowingLQR, RealTeacher, holding, varied
+from sim.real_train import DIFFERENT, EARLY, RANGE, KnowingLQR, RealTeacher, climbing, holding, speeding, varied
 from sim.sensor_bench import radius
 
 
@@ -132,6 +133,31 @@ class RealTest(unittest.TestCase):
         self.assertEqual(np.sign([torque, tilt]).tolist(), [np.sign(env.scene.size)] * 2)
         weight = env.model.body_mass.sum() * 9.81 * np.sin(np.radians(abs(env.scene.size)))
         self.assertAlmostEqual(abs(torque), weight * radius / 2)
+
+    def test_teacher_brakes_before_the_robot_has_to_stop(self):
+        """Regressão: o professor só freava depois de o pedido mudar, passava do ponto, e a rede aprendia isso."""
+        env = start()
+        env.plan = crossing()
+        slower = int(np.flatnonzero(np.diff(env.plan[:, 3]) < 0)[0])
+        for early, sign in ((EARLY + 0.05, 0), (EARLY - 0.05, -1)):
+            env.count = slower - round(early / 0.008)
+            self.assertEqual(np.sign(speeding(env)).tolist(), [sign, sign])
+        env.count = len(env.plan) - 1
+        self.assertEqual(speeding(env), (0.0, 0.0))
+        env.count = slower - round((EARLY - 0.05) / 0.008)
+        push = env.model.body_mass.sum() * 0.5 * radius  # o pedido freia a 0,5 m/s²
+        self.assertAlmostEqual(speeding(env)[0], -push / 2)
+
+    def test_teacher_does_not_force_a_slippery_bump(self):
+        """Regressão: a roda patinava, o professor inclinava o robô para recuperar a posição, e ele tombava."""
+        env = RealTerrainEnv()
+        for kind, friction, place, expected in (("lombada", 0.45, 0.42, True), ("lombada", 0.45, 0.6, False),
+                                                ("lombada", 0.8, 0.42, False), ("rampa", 0.45, 0.42, False)):
+            options = toughest(1, 1.0, kind)
+            scene = replace(options["scene"], robot=replace(options["scene"].robot, friction=friction))
+            env.reset(seed=1, options=options | dict(scene=scene))
+            env.data.xpos[list(env.legs.wheel_body), 0] = place
+            self.assertEqual(climbing(env), expected)
 
     def test_teacher_is_softer_when_the_robot_answers_late(self):
         def gain(delay):

@@ -17,6 +17,7 @@ import numpy as np
 import torch
 from stable_baselines3 import PPO
 
+from .arena import PLAN_PERIOD
 from .body_env import LIMIT, Schedule, draw_body, draw_plan
 from .drive import MOTOR, SOFT
 from .imu_env import GRAVITY
@@ -34,6 +35,9 @@ STRONG = 0.85, (*["rampa"] * 3, *["lombada"] * 4, "queda", "queda", "meia rampa"
 DIFFERENT, RANGE = 0.25, (1.2, 1.7)  # parte dos ensaios com robôs muito diferentes, e quanto (1 é o normal)
 CALM = 0.05, 0.25  # parte do torque máximo: abaixo da primeira o professor é firme, acima da segunda é suave
 RAMP_START = 0.3  # m
+EARLY = 0.1  # s de antecedência para acelerar e frear. A rede enxerga o pedido dos próximos 0,12 s
+SLIPPERY = 0.55  # atrito do piso. A subida mais íngreme da lombada pede 0,47
+CLIMBS = (0.36, 0.46), (0.76, 0.86)  # m, onde a roda sobe cada lombada
 LATE = 3, 5  # atraso em períodos de 4 ms: até o primeiro ele pode ser firme, a partir do segundo é sempre suave
 
 
@@ -61,7 +65,9 @@ class KnowingLQR(KnowingMPC):
         state = self.now(env)
         # now traz a velocidade do quadril. O LQR usa o erro da velocidade de um ponto lever metros acima do eixo
         state[1] -= env.target()[3] * cos(env.error[2]) + (length - self.lever) * state[3]
-        hold, tilt = holding(env)
+        if climbing(env):
+            state[0] = 0.0
+        hold, tilt = np.add(holding(env), speeding(env))
         state[2] -= tilt
         soft, firm = (hold - float(gains(length)[0] @ state) for gains in (self.schedule, self.firm))
         hurry = np.interp(abs(soft) / (LIMIT * env.PEAK), CALM, (0, 1))
@@ -77,11 +83,39 @@ def holding(env):
     axle = data.xpos[wheels].mean(axis=0)
     if scene is None or scene.kind != "rampa" or axle[0] < RAMP_START:
         return 0.0, 0.0
-    masses = env.model.body_mass.copy()
-    pull = masses.sum() * GRAVITY * radius * sin(radians(scene.size))
+    pull = env.model.body_mass.sum() * GRAVITY * radius * sin(radians(scene.size))
+    return pull / 2, pull / topple(env)
+
+
+def topple(env):
+    """Momento da gravidade, em N·m por rad, que derruba o corpo e as pernas em volta do eixo."""
+    data, wheels, masses = env.data, list(env.legs.wheel_body), env.model.body_mass.copy()
     masses[wheels] = 0
-    arm = np.linalg.norm(masses @ data.xipos / masses.sum() - axle)
-    return pull / 2, pull / (masses.sum() * GRAVITY * arm)
+    return GRAVITY * np.linalg.norm(masses @ data.xipos - masses.sum() * data.xpos[wheels].mean(axis=0))
+
+
+def speeding(env):
+    """Torque por roda e inclinação que a aceleração pedida exige, um pouco antes da hora.
+
+    Sem isto, o LQR só freava depois de o pedido mudar, passava do ponto e parava mais longe que o MPC.
+    """
+    now = env.count + round(EARLY / PLAN_PERIOD)
+    before, after = env.plan[np.minimum([now - 2, now + 2], len(env.plan) - 1), 3]
+    gain = (after - before) / (4 * PLAN_PERIOD)
+    push = env.model.body_mass.sum() * gain * radius
+    return push / 2, gain / GRAVITY + push / topple(env)
+
+
+def climbing(env):
+    """Diz se as rodas estão subindo uma lombada em piso escorregadio.
+
+    Ali elas patinam, e o erro de posição cresce. Tentar corrigi-lo inclina o robô até ele tombar.
+    """
+    scene = getattr(env, "scene", None)
+    if scene is None or scene.kind != "lombada" or env.robot.friction >= SLIPPERY:
+        return False
+    axle = env.data.xpos[list(env.legs.wheel_body), 0].mean()
+    return any(start < axle < end for start, end in CLIMBS)
 
 
 class RealTeacher(Teacher):
