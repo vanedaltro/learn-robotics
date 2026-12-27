@@ -4,6 +4,8 @@ python -m sim.memory_train dados        # 4 min: 1.500 ensaios para a GRU, em um
 python -m sim.memory_train memoria 0    # a GRU da semente 0; depois 1 e 2
 python -m sim.memory_train imita 0      # imitação do professor, a partir de corpo_imu_degrau_0
 python -m sim.memory_train ppo 0        # PPO, a partir da imitação
+python -m sim.memory_train quieta 0     # outra imitação, a partir da primeira: pernas paradas no empurrão lateral
+python -m sim.memory_train quieta_ppo 0 # PPO, a partir dela
 
 A GRU aprende duas coisas juntas: a copiar o torque do professor e a dizer os defeitos do robô sorteado, que o robô de
 verdade não informa. Depois ela fica fixa, e o resto do treino é o de sim/real_train.py e sim/real_ppo.py.
@@ -30,6 +32,10 @@ from .rl_train import FOLDER
 
 START, NAME, REFINED = (f"corpo_imu_{name}_{{}}" for name in ("degrau", "memoria", "memoria_ppo"))
 BLOCK, DATA_BLOCK = 169, 172  # blocos de 10 milhões de sementes: 169 a 171 na imitação e 172 na GRU
+QUIET, QUIET_REFINED, QUIET_BLOCK = "corpo_imu_memoria_quieta_{}", "corpo_imu_memoria_quieta_ppo_{}", 173
+# A lombada fica com 22% dos ensaios: com menos, ela piorou nos treinos anteriores
+QUIET_SCENES = 0.92, (*["rampa"] * 4, *["lombada"] * 6, *["queda"] * 3, *["meia rampa"] * 2, *["lateral"] * 2)
+QUIET_DIFFERENT = 0.32  # robôs muito diferentes: neles o professor ganha do MPC preciso, e a rede ainda não
 DATA = Path(tempfile.gettempdir()) / "r180_memoria"
 TRIALS, EPOCHS, BATCH = 1500, 60, 24
 CLUE = 0.02  # peso da estimativa dos defeitos. O torque é o que importa
@@ -119,31 +125,55 @@ def widened(name, env):
     ready, model = PPO.load(FOLDER / name, device="cpu").policy.state_dict(), new_model(0, env)
     first = "mlp_extractor.policy_net.0.weight"
     state = {**model.policy.state_dict(), **{key: w for key, w in ready.items() if "value" not in key}}
-    state[first] = torch.cat([ready[first], torch.zeros(len(ready[first]), SIZE)], dim=1)
+    missing = BASE + SIZE - ready[first].shape[1]  # zero se a rede já tem memória
+    state[first] = torch.cat([ready[first], torch.zeros(len(ready[first]), missing)], dim=1)
     model.policy.load_state_dict(state)
     return model
 
 
-def show(memory, job):
-    return rehearse(job, MemoryEnv(memory), MemoryTerrainEnv(memory), varied)
+class StillLegs(Torque):
+    """No empurrão lateral, as pernas não nivelam o corpo.
+
+    Nivelar é o que salva o robô na meia rampa. Depois de um empurrão, só desloca o robô uns 2 mm para o lado, e era
+    aí que o MPC preciso ficava mais perto do alvo.
+    """
+
+    strong = QUIET_SCENES
+
+    def __call__(self, obs, answer):
+        answer = super().__call__(obs, answer)
+        scene = getattr(self.env, "scene", None)
+        if scene and scene.kind == "lateral":
+            answer[3] = 0.0
+        return answer
 
 
-def imitate(seed):
+def show(memory, draw, job):
+    return rehearse(job, MemoryEnv(memory), MemoryTerrainEnv(memory), draw)
+
+
+def imitate(seed, start, name, block, correction=Torque, draw=varied):
+    """start é a rede inicial, já com as entradas da memória ou ainda sem elas."""
     torch.manual_seed(seed)
     torch.set_num_threads(WORKERS)
     memory, env = memory_path(seed), MemoryEnv(memory_path(seed))
     with tempfile.TemporaryDirectory() as folder:
-        legs, start = Path(folder) / "pernas", Path(folder) / "inicio"
+        legs, first = Path(folder) / "pernas", Path(folder) / "inicio"
         widened(LEGS.format(seed), env).save(legs)
-        model = widened(START.format(seed), env)
-        model.save(start)
-        teach(model, FOLDER / NAME.format(seed), 10_000_000 * (seed + BLOCK), partial(show, memory),
-              (Torque, legs, legs, MORE_RAMPS), start, winnable, rounds=8, rates=(3e-4, 3e-4))
+        model = widened(start.format(seed), env)
+        model.save(first)
+        teach(model, FOLDER / name.format(seed), 10_000_000 * (seed + block), partial(show, memory, draw),
+              (correction, legs, legs, MORE_RAMPS), first, winnable, rounds=8, rates=(3e-4, 3e-4))
 
 
 class MemorySafeEnv(RealSafeEnv):
     def __init__(self, memory):
         super().__init__(MemoryEnv(memory), MemoryTerrainEnv(memory))
+
+
+class QuietSafeEnv(MemorySafeEnv):
+    def draw(self, rng):
+        return varied(rng, self.flat.duration, strong=QUIET_SCENES, different=QUIET_DIFFERENT)
 
 
 def main():
@@ -154,9 +184,13 @@ def main():
     elif task == "memoria":
         remember(seed)
     elif task == "imita":
-        imitate(seed)
+        imitate(seed, START, NAME, BLOCK)
+    elif task == "quieta":
+        imitate(seed, NAME, QUIET, QUIET_BLOCK, StillLegs, partial(varied, different=QUIET_DIFFERENT))
     elif task == "ppo":
         train_and_choose(seed, NAME.format(seed), REFINED.format(seed), partial(MemorySafeEnv, memory_path(seed)))
+    elif task == "quieta_ppo":
+        train_and_choose(seed, QUIET.format(seed), QUIET_REFINED.format(seed), partial(QuietSafeEnv, memory_path(seed)))
     else:
         sys.exit(__doc__)
 

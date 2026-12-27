@@ -128,7 +128,7 @@ Quedas em 10 travessias do parque com cada um, no acelerador máximo, com o C no
 | degrau, de ré | 0 | 0 | 0 | 0 |
 | meia rampa e piso inclinado, de ré | 0 | 0 | 0 | 0 |
 
-O PID cai na lombada de 12 mm, e a versão em Python cai no mesmo lugar. **Isto não é uma prova:** é sempre o robô do projeto, e só o ruído dos sensores muda. O PID também foi ajustado sem o acelerômetro, e o LQR, com ele. A comparação de verdade, com centenas de robôs diferentes, está no [caderno 26](../../13-r180-rede-unica/26-segurar-as-pernas.ipynb) e tem a rede, o LQR e o MPC. O NMPC empata com o MPC no simulador: veja [como ele funciona](controlador/README.md#o-nmpc-por-dentro).
+O PID cai na lombada de 12 mm, e a versão em Python cai no mesmo lugar. **Isto não é uma prova:** é sempre o robô do projeto, e só o ruído dos sensores muda. O PID também foi ajustado sem o acelerômetro, e o LQR, com ele. A comparação de verdade, com centenas de robôs diferentes, está no [caderno 26](../../13-r180-rede-unica/26-segurar-as-pernas.ipynb) e tem a rede, o LQR e o MPC. O NMPC cai mais que o MPC no simulador: veja [como ele funciona](controlador/README.md#o-nmpc-por-dentro).
 
 Para começar já com um deles: `--controlador LQR`.
 

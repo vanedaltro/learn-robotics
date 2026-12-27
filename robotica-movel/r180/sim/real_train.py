@@ -37,9 +37,9 @@ RAMP_START = 0.3  # m
 LATE = 3, 5  # atraso em períodos de 4 ms: até o primeiro ele pode ser firme, a partir do segundo é sempre suave
 
 
-def varied(rng, duration, kinds=MORE_RAMPS, strong=STRONG):
+def varied(rng, duration, kinds=MORE_RAMPS, strong=STRONG, different=DIFFERENT):
     """O sorteio de lesson, com uma parte dos ensaios no plano e robôs muito diferentes do normal."""
-    if rng.random() >= DIFFERENT:
+    if rng.random() >= different:
         return lesson(rng, duration, kinds, strong)
     return False, dict(robot=draw_body(rng, rng.uniform(*RANGE)), plan=draw_plan(rng, duration))
 
