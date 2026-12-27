@@ -18,7 +18,7 @@ Os caminhos `sim/` e os arquivos `.json` citados aqui ficam em [`robotica-movel/
 
 O MPC é mais preciso que ela em algumas cenas, mas cai mais em todas.
 
-**No robô realista**, com atrito, bateria, atraso e motores desiguais, a melhor rede é `../r180/politicas/corpo_imu_mestre_ppo_1.zip`. **Na prova final, ela passou só contra o PID.** Contra o LQR, é mais precisa nas sete cenas e cai menos em meia rampa, lateral e plano, mas **cai mais no degrau**: 112 contra 85, em 1.800 robôs. As tabelas estão na seção 5, em "Etapa 5 · Prova final". Depois da prova, um treino com mais degraus tirou essa desvantagem, mas piorou a lombada ("Mais degraus e rampas grandes no treino"). **A melhor até agora é a rede com memória treinada com o professor que freia antes** (`corpo_imu_memoria_freio_ppo_0` a `_2`). Na validação, nas três sementes, ela não perde com clareza do LQR, do PID nem dos dois MPC em nenhuma cena. **Falta o NMPC:** no degrau, duas das três sementes caem mais que ele ("Etapa 1k"). Ela ainda não fez a prova final.
+**No robô realista**, com atrito, bateria, atraso e motores desiguais, a melhor rede é `../r180/politicas/corpo_imu_mestre_ppo_1.zip`. **Na prova final, ela passou só contra o PID.** Contra o LQR, é mais precisa nas sete cenas e cai menos em meia rampa, lateral e plano, mas **cai mais no degrau**: 112 contra 85, em 1.800 robôs. As tabelas estão na seção 5, em "Etapa 5 · Prova final". Depois da prova, um treino com mais degraus tirou essa desvantagem, mas piorou a lombada ("Mais degraus e rampas grandes no treino"). **A melhor até agora é a rede com memória treinada com o professor que freia antes** (`corpo_imu_memoria_freio_ppo_0` a `_2`). Na validação, nas três sementes, ela não perde com clareza do LQR, do PID nem dos dois MPC em nenhuma cena. **Falta o NMPC:** no degrau, duas das três sementes caem mais que ele ("Etapa 1k"). Um treino seguinte tirou essa derrota, mas piorou a lombada e perdeu do MPC preciso em posição nos 50% além ("Etapa 1l"). Nenhuma das duas fez a prova final.
 
 ### O PPO fez só uma parte do trabalho
 
@@ -617,6 +617,66 @@ python -m sim.memory_train freio 0      # imitação
 python -m sim.memory_train freio_ppo 0  # PPO; as três sementes, com a imitação, levam cerca de 2 h
 ```
 
+### Etapa 1l: o degrau, com a ajuda do NMPC
+
+**Onde a rede se perdia.** Cerca de 90% das quedas vêm logo depois da beirada. Trocando uma parte do controle de cada vez, em 600 robôs, a perda ficou no **torque**, e já aparecia na imitação:
+
+| Quem controla o degrau | Quedas, por semente |
+|---|---:|
+| rede depois do PPO | 33/33/36 |
+| só a imitação | 27/37/32 |
+| torque do professor a cada 8 ms, resto da rede | 30/31/24 |
+| torque do professor a cada 4 ms, resto da rede | 20/22/22 |
+| NMPC, duas repetições | 18 e 17 |
+
+A rede decide a cada 8 ms, e o professor perde parte da vantagem nesse ritmo. O erro de inclinação da IMU não é a causa, e mudar os ganhos do professor não ajudou.
+
+**A correção.** Entre 0,60 e 1,05 m do percurso do degrau, o torque do professor agora vem do NMPC, também a cada 8 ms (`HeldMPC`). Em 1.200 robôs que não serviram para escolher a mudança, as quedas foram de 169 para 94, em 3.600 ensaios (p < 0,0001), com 2,5 mm a mais de erro nessa cena.
+
+**O treino.** Partiu de `corpo_imu_memoria_freio_*`: imitação e depois PPO, nos blocos 179 a 181.
+
+Validação em robôs novos, a partir de 1.022.000. Quedas, com as redes por semente:
+
+| Cena | Robôs | LQR | MPC preciso | MPC seguro | PID | NMPC | Rede anterior | **Rede nova** |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| rampa | 600 | 24 | 35 | 18 | 122 | 34 | 25/22/22 | 23/21/25 |
+| lombada | 300 | 29 | 37 | 36 | 103 | 64 | 26/22/15 | 23/25/34 |
+| degrau | 600 | 35 | 33 | 24 | 133 | 21 | 38/34/28 | **24/19/21** |
+| meia rampa | 300 | 24 | 33 | 26 | 125 | 39 | 5/4/4 | 5/2/5 |
+| lateral | 300 | 18 | 18 | 17 | 38 | 17 | 16/14/16 | 16/16/16 |
+| plano | 300 | 1 | 3 | 1 | 38 | 5 | 0/0/1 | 0/1/1 |
+| 50% além | 300 | 62 | 112 | 66 | 190 | 127 | 59/57/54 | 51/51/59 |
+| **total** | 2.700 | 193 | 271 | 188 | 749 | 307 | 169/153/140 | **142/135/161** |
+| **erro médio, mm** | | 38,1 | 30,1 | 37,8 | 53,3 | 29,7 | 22,4/21,6/23,2 | 23,4/23,5/24,7 |
+
+| Contra | Derrotas claras da rede nova | Passa nas três sementes? |
+|---|---|---|
+| LQR | nenhuma aqui, mas veja a lombada abaixo | **sim**, na validação |
+| MPC preciso | posição nos 50% além, sementes 1 e 2 (+2,8 ± 2,6 e +3,5 ± 3,2 mm) | não |
+| MPC seguro | nenhuma | **sim** |
+| PID | nenhuma | **sim** |
+| NMPC | nenhuma | **sim** |
+
+**O degrau foi resolvido, mas a troca não saiu de graça.** Contra a rede anterior, a posição piorou 0,4 a 1,6 mm nas três sementes. O total de quedas melhorou nas sementes 0 e 1 e piorou na 2.
+
+**Com mais robôs, aparecem duas perdas.** Em 1.200 robôs já gastos:
+
+| Cena | Referência | Rede anterior | Rede nova |
+|---|---|---:|---:|
+| lombada, quedas | LQR: 110 | 110/115/106 | **130**/118/**143** |
+| 50% além, posição contra o MPC preciso, mm | margem de 1,5 a 1,7 | +0,8/+1,3/+2,5 | +2,9/+4,0/+3,4 |
+
+Em negrito, as sementes que caem mais que o LQR com clareza (p = 0,03 e < 0,001). Na lombada, a imitação já caía mais que o LQR nos dois treinos (121 a 144). Da outra vez o PPO recuperou isso nas três sementes; desta vez, só na semente 1. Nos 50% além, a rede é menos precisa, mas cai cerca de metade das vezes do MPC preciso (209 a 245 contra 478).
+
+**Passar na validação não basta para uma cena de 300 robôs:** ela não viu a perda da lombada. Por isso a semente 0, que não perde de ninguém na validação, não vai para a prova final.
+
+A prova final não foi usada, e a placa continua com a `corpo_imu_degrau_ppo_2`. Os resultados estão em `../r180/politicas/validacao_memoria_beirada.json`.
+
+```bash
+python -m sim.memory_train beirada 0      # imitação
+python -m sim.memory_train beirada_ppo 0  # PPO; as três sementes, com a imitação, levam cerca de 2 h
+```
+
 ### Etapa 4 · Fazer o PPO funcionar
 
 Um teste por vez, em três sementes, partindo das redes da etapa 3. São **hipóteses**, na ordem em que eu tentaria:
@@ -634,7 +694,8 @@ Um teste por vez, em três sementes, partindo das redes da etapa 3. São **hipó
 | 1i | **testada, a melhor até aqui, mas não passa contra o MPC preciso (tabelas acima)**: uma memória do ensaio inteiro, treinada para estimar os defeitos do robô | a cópia do professor erra 12,5% menos; a posição melhorou nas três sementes, e as quedas, não |
 | 1j | **testada, não passa contra o LQR, o MPC preciso e o NMPC (tabelas acima)**: pernas quietas no empurrão lateral e mais robôs muito diferentes na imitação | o empurrão lateral não melhorou, e as quedas variaram com a semente |
 | 1k | **testada, passa contra o LQR, o PID e os dois MPC, mas não contra o NMPC (tabelas acima)**: professor que freia antes e não força a lombada escorregadia | a rede copiava dois defeitos do professor: reagir tarde à freada e insistir com a roda patinando |
-| 1l | **próxima**: achar em que momento do degrau a rede se afasta do professor, e se a perda vem da imitação ou do PPO | o professor empata com o NMPC no degrau, e a rede cai mais que os dois |
+| 1l | **testada, passa contra o NMPC, mas perde do MPC preciso nos 50% além e, com mais robôs, do LQR na lombada (tabelas acima)**: NMPC no torque do professor em volta da beirada | a perda no degrau estava no torque, já na imitação |
+| 1m | **próxima**: achar por que o PPO não recuperou a lombada desta vez, e escolher a versão do PPO com mais robôs por cena | hoje a escolha usa 60 robôs por cena, pouco para ver uma piora como a da lombada; ainda é hipótese |
 | 2 | começar parte dos ensaios 0,5 a 1 s antes de uma queda gravada | quedas são raras, e o PPO vê poucas por atualização |
 | 3 | um limite de quedas separado da nota, em vez de um preço fixo | com um preço só, a rede troca quedas por milímetros |
 | 4 | centenas de robôs ao mesmo tempo, em GPU | hoje são 24, e a nota varia muito com o sorteio |
@@ -814,8 +875,8 @@ Para repetir: `python -m sim.quantize` mostra o erro das ações em segundos. Co
 | Uso | Gastas | Próxima livre |
 |---|---|---|
 | Prova final | 2.000.000 a 8.000.000, uma por milhão, e 9.000.000 a 9.001.799 | **9.100.000**, porque a partir de 10.000.000 são robôs de treino |
-| Validação | 1.000.000 a 1.005.679, 1.006.000 a 1.006.059 e 1.009.000 a 1.009.059 para escolher o PPO da âncora, 1.007.000 a 1.007.099, 1.008.000 a 1.008.139, 1.010.000 a 1.010.099, 1.011.000 a 1.011.059, 1.012.000 a 1.012.099, 1.013.000 a 1.013.099, 1.014.000 a 1.014.099, 1.015.000 a 1.015.099, 1.016.000 a 1.017.599, 1.018.000 a 1.018.719, 1.019.000 a 1.019.599, 1.020.000 a 1.020.599 e 1.021.000 a 1.021.599 | **1.022.000** |
-| Treino, em blocos de 10 milhões | blocos até 152 e de 160 a 178 | **bloco 179** |
+| Validação | 1.000.000 a 1.005.679, 1.006.000 a 1.006.059 e 1.009.000 a 1.009.059 para escolher o PPO da âncora, 1.007.000 a 1.007.099, 1.008.000 a 1.008.139, 1.010.000 a 1.010.099, 1.011.000 a 1.011.059, 1.012.000 a 1.012.099, 1.013.000 a 1.013.099, 1.014.000 a 1.014.099, 1.015.000 a 1.015.099, 1.016.000 a 1.017.599, 1.018.000 a 1.018.719, 1.019.000 a 1.019.599, 1.020.000 a 1.020.599, 1.021.000 a 1.021.599 e 1.022.000 a 1.022.599 | **1.023.000** |
+| Treino, em blocos de 10 milhões | blocos até 152 e de 160 a 181 | **bloco 182** |
 
 ## 7 · Repetir a rede atual
 

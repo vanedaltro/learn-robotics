@@ -8,6 +8,8 @@ python -m sim.memory_train quieta 0     # outra imitação, a partir da primeira
 python -m sim.memory_train quieta_ppo 0 # PPO, a partir dela
 python -m sim.memory_train freio 0      # a mesma aula, com o professor que freia antes e não força a lombada
 python -m sim.memory_train freio_ppo 0  # PPO, a partir dela
+python -m sim.memory_train beirada 0    # a mesma aula, com o NMPC no lugar do LQR em volta da beirada do degrau
+python -m sim.memory_train beirada_ppo 0  # PPO, a partir dela
 
 A GRU aprende duas coisas juntas: a copiar o torque do professor e a dizer os defeitos do robô sorteado, que o robô de
 verdade não informa. Depois ela fica fixa, e o resto do treino é o de sim/real_train.py e sim/real_ppo.py.
@@ -36,6 +38,7 @@ START, NAME, REFINED = (f"corpo_imu_{name}_{{}}" for name in ("degrau", "memoria
 BLOCK, DATA_BLOCK = 169, 172  # blocos de 10 milhões de sementes: 169 a 171 na imitação e 172 na GRU
 QUIET, QUIET_REFINED, QUIET_BLOCK = "corpo_imu_memoria_quieta_{}", "corpo_imu_memoria_quieta_ppo_{}", 173
 BRAKE, BRAKE_REFINED, BRAKE_BLOCK = "corpo_imu_memoria_freio_{}", "corpo_imu_memoria_freio_ppo_{}", 176
+EDGE, EDGE_REFINED, EDGE_BLOCK = "corpo_imu_memoria_beirada_{}", "corpo_imu_memoria_beirada_ppo_{}", 179
 # A lombada fica com 22% dos ensaios: com menos, ela piorou nos treinos anteriores
 QUIET_SCENES = 0.92, (*["rampa"] * 4, *["lombada"] * 6, *["queda"] * 3, *["meia rampa"] * 2, *["lateral"] * 2)
 QUIET_DIFFERENT = 0.32  # robôs muito diferentes: neles o professor ganha do MPC preciso, e a rede ainda não
@@ -192,12 +195,16 @@ def main():
         imitate(seed, NAME, QUIET, QUIET_BLOCK, StillLegs, partial(varied, different=QUIET_DIFFERENT))
     elif task == "freio":
         imitate(seed, QUIET, BRAKE, BRAKE_BLOCK, StillLegs, partial(varied, different=QUIET_DIFFERENT))
+    elif task == "beirada":
+        imitate(seed, BRAKE, EDGE, EDGE_BLOCK, StillLegs, partial(varied, different=QUIET_DIFFERENT))
     elif task == "ppo":
         train_and_choose(seed, NAME.format(seed), REFINED.format(seed), partial(MemorySafeEnv, memory_path(seed)))
     elif task == "quieta_ppo":
         train_and_choose(seed, QUIET.format(seed), QUIET_REFINED.format(seed), partial(QuietSafeEnv, memory_path(seed)))
     elif task == "freio_ppo":
         train_and_choose(seed, BRAKE.format(seed), BRAKE_REFINED.format(seed), partial(QuietSafeEnv, memory_path(seed)))
+    elif task == "beirada_ppo":
+        train_and_choose(seed, EDGE.format(seed), EDGE_REFINED.format(seed), partial(QuietSafeEnv, memory_path(seed)))
     else:
         sys.exit(__doc__)
 
