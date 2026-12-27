@@ -94,7 +94,7 @@ O MPC linear trata o robô como se ele estivesse sempre quase em pé, no plano, 
 
 As derivadas estão escritas à mão, para não gastar tempo com diferenças. Os testes comparam o plano com o do Python, que as calcula por outro método.
 
-**Ele não é melhor que o MPC linear no simulador.** Em 280 robôs realistas já usados para ajustá-lo, caiu 42 vezes contra 38 e ficou 1 mm mais longe do alvo, o que é um empate. Acreditar mais rápido na força estimada deixa o robô até 5 mm mais preciso, mas ele cai mais. Só o seno e o cosseno não mudam nada: perto do equilíbrio, a reta já basta.
+**Ele não é melhor que o MPC linear no simulador.** Em 2.700 ensaios com robôs realistas novos, caiu 321 vezes contra 272 do MPC mais preciso, sobretudo na lombada e com defeitos 50% além do treino. A posição empata no total: ele é melhor na rampa e no degrau, e pior na lombada. Nos 280 robôs usados para ajustá-lo, as quedas pareciam empatar. Acreditar mais rápido na força estimada deixa o robô até 5 mm mais preciso, mas ele cai mais. Só o seno e o cosseno não mudam nada: perto do equilíbrio, a reta já basta.
 
 **Para incluir outro controlador:** escreva uma função que recebe o `Controle` e devolve as quatro ações, dê um número a ela em `protocolo.h` e uma linha em `pensa`, em `sessao.c`. No Python, acrescente o nome em `CONTROLLERS`, em `sim/placa.py`, e uma tecla em `sim/pilotar.py`. No painel, acrescente o nome em `CONTROLADORES` e em `COMANDOS`, em `tela.rs`, e aumente o `placar` em `estado.rs`.
 
