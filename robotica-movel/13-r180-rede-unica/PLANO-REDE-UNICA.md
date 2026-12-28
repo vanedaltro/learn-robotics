@@ -719,7 +719,23 @@ Quedas depois do PPO, por semente:
 | 4 | −0,9 | +4,2/+4,6/+7,0 |
 | 5 ou mais | +0,7 | **+17,8/+18,1/+19,3** |
 
-Não é a roda que patina, nem as pernas, nem o giro, nem falta de exemplos: esses robôs são 16% dos ensaios. A hipótese é que a memória não sabe bem o atraso. Uma sonda linear no resumo dela erra 1 período, e chutar a média erra 1,9.
+Não é a roda que patina, nem as pernas, nem o giro, nem falta de exemplos: esses robôs são 16% dos ensaios.
+
+**Também não é a memória.** Com mais peso no atraso, ela passou a estimá-lo 4 vezes melhor (o erro foi de 1,07 para 0,24 período), mas o erro da cópia do torque nesses robôs não caiu (0,265 e 0,276). Mesmo recebendo todos os defeitos verdadeiros, a rede só copia 5% melhor (0,253). Por isso, a memória não mudou.
+
+**Nem os sensores, mas a velocidade pesa.** O professor vê o estado real. Dando a ele as leituras da rede, em 251 robôs com atraso de 5 ou mais, com o resto do controle da semente 0:
+
+| O que o professor lê dos sensores | Quedas | Contra o MPC preciso, mm |
+|---|---:|---:|
+| nada | 60 | +0,7 |
+| posição | 62 | +1,7 |
+| inclinação | 59 | +4,3 |
+| velocidade | 112 | −10,2 |
+| as três | 114 | −6,6 |
+| rede da semente 0 | 69 | +17,8 |
+| MPC preciso | 154 | referência |
+
+A hipótese agora é que a rede não prevê a parte do torque que depende da velocidade real, responde com uma média e fica mais suave: cai pouco, mas corrige mal a posição.
 
 As quedas e posições estão em `../r180/politicas/medida_memoria_subida.json`. A placa continua com a `corpo_imu_degrau_ppo_2`.
 
@@ -747,7 +763,7 @@ Um teste por vez, em três sementes, partindo das redes da etapa 3. São **hipó
 | 1k | **testada, passa contra o LQR, o PID e os dois MPC, mas não contra o NMPC (tabelas acima)**: professor que freia antes e não força a lombada escorregadia | a rede copiava dois defeitos do professor: reagir tarde à freada e insistir com a roda patinando |
 | 1l | **testada, passa contra o NMPC, mas perde do MPC preciso nos 50% além e, com mais robôs, do LQR na lombada (tabelas acima)**: NMPC no torque do professor em volta da beirada | a perda no degrau estava no torque, já na imitação |
 | 1m | **testada, resolve a lombada em duas das três sementes, mas não a posição nos 50% além (tabelas acima)**: subida da lombada repetida na aula | a cópia falhava em 10 cm do percurso, 2,6% dos exemplos |
-| 1n | **próxima**: treinar a memória com mais peso no atraso e medir se ela o estima melhor, antes de outra imitação | nos robôs muito atrasados a rede fica 18 mm atrás do MPC preciso, e o professor empata com ele |
+| 1n | **próxima**: um professor que use parte da velocidade medida, para a rede conseguir copiá-lo | com a velocidade medida, o professor passa o MPC preciso em posição nos robôs muito atrasados, mas cai quase o dobro; falta achar a dose |
 | 2 | começar parte dos ensaios 0,5 a 1 s antes de uma queda gravada | quedas são raras, e o PPO vê poucas por atualização |
 | 3 | um limite de quedas separado da nota, em vez de um preço fixo | com um preço só, a rede troca quedas por milímetros |
 | 4 | centenas de robôs ao mesmo tempo, em GPU | hoje são 24, e a nota varia muito com o sorteio |
@@ -928,7 +944,7 @@ Para repetir: `python -m sim.quantize` mostra o erro das ações em segundos. Co
 |---|---|---|
 | Prova final | 2.000.000 a 8.000.000, uma por milhão, e 9.000.000 a 9.001.799 | **9.100.000**, porque a partir de 10.000.000 são robôs de treino |
 | Validação | 1.000.000 a 1.005.679, 1.006.000 a 1.006.059 e 1.009.000 a 1.009.059 para escolher o PPO da âncora, 1.007.000 a 1.007.099, 1.008.000 a 1.008.139, 1.010.000 a 1.010.099, 1.011.000 a 1.011.059, 1.012.000 a 1.012.099, 1.013.000 a 1.013.099, 1.014.000 a 1.014.099, 1.015.000 a 1.015.099, 1.016.000 a 1.017.599, 1.018.000 a 1.018.719, 1.019.000 a 1.019.599, 1.020.000 a 1.020.599, 1.021.000 a 1.021.599 e 1.022.000 a 1.022.599 | **1.023.000** |
-| Treino, em blocos de 10 milhões | blocos até 152 e de 160 a 187 | **bloco 188** |
+| Treino, em blocos de 10 milhões | blocos até 152 e de 160 a 188 | **bloco 189** |
 
 ## 7 · Repetir a rede atual
 
