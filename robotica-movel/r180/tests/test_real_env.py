@@ -25,7 +25,18 @@ from sim.real_env import (
     real_world,
 )
 from sim.real_ppo import RealSafeEnv
-from sim.real_train import DIFFERENT, EARLY, RANGE, KnowingLQR, RealTeacher, climbing, holding, speeding, varied
+from sim.real_train import (
+    DIFFERENT,
+    EARLY,
+    RANGE,
+    KnowingLQR,
+    RealTeacher,
+    climbing,
+    dropping,
+    holding,
+    speeding,
+    varied,
+)
 from sim.sensor_bench import radius
 
 
@@ -158,6 +169,31 @@ class RealTest(unittest.TestCase):
             env.reset(seed=1, options=options | dict(scene=scene))
             env.data.xpos[list(env.legs.wheel_body), 0] = place
             self.assertEqual(climbing(env), expected)
+
+    def test_teacher_plans_the_drop_before_the_edge(self):
+        """Regressão: a 8 ms, o LQR do professor caía mais que o NMPC depois da beirada do degrau."""
+        env = RealTerrainEnv()
+        for kind, place, expected in (("queda", 0.5, False), ("queda", 0.7, True), ("queda", 1.0, True),
+                                      ("queda", 1.1, False), ("lombada", 0.7, False)):
+            env.reset(seed=1, options=toughest(1, 1.0, kind))
+            teacher = RealTeacher(env)
+            env.data.xpos[list(env.legs.wheel_body), 0] = place
+            action = teacher(env)[0]
+            self.assertEqual(dropping(env), expected)
+            self.assertEqual(teacher.planner is not None, kind == "queda")
+            if expected:
+                plan = teacher.planner
+                self.assertAlmostEqual(action, (plan.torques[0] - plan.gain * plan.total) / LIMIT)
+
+    def test_planner_sees_the_torque_that_really_came_out(self):
+        """O aluno dirige parte da aula. O NMPC do professor não pode supor que o torque dele foi obedecido."""
+        env = RealTerrainEnv()
+        env.reset(seed=1, options=toughest(1, 1.0, "queda"))
+        teacher = RealTeacher(env)
+        teacher(env)
+        env.step(np.array([0.3, 0, 0, 0]))
+        teacher(env)
+        self.assertAlmostEqual(teacher.planner.sent[-1], 0.3 * LIMIT)
 
     def test_teacher_is_softer_when_the_robot_answers_late(self):
         def gain(delay):

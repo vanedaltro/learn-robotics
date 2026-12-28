@@ -18,6 +18,7 @@ import torch
 from stable_baselines3 import PPO
 
 from .arena import PLAN_PERIOD
+from .aware_mpc import HeldMPC
 from .body_env import LIMIT, Schedule, draw_body, draw_plan
 from .drive import MOTOR, SOFT
 from .imu_env import GRAVITY
@@ -38,6 +39,7 @@ RAMP_START = 0.3  # m
 EARLY = 0.1  # s de antecedência para acelerar e frear. A rede enxerga o pedido dos próximos 0,12 s
 SLIPPERY = 0.55  # atrito do piso. A subida mais íngreme da lombada pede 0,47
 CLIMBS = (0.36, 0.46), (0.76, 0.86)  # m, onde a roda sobe cada lombada
+DROP = 0.6, 1.05  # m, de antes da beirada do degrau até o robô se firmar embaixo
 LATE = 3, 5  # atraso em períodos de 4 ms: até o primeiro ele pode ser firme, a partir do segundo é sempre suave
 
 
@@ -118,12 +120,23 @@ def climbing(env):
     return any(start < axle < end for start, end in CLIMBS)
 
 
+def dropping(env):
+    """Diz se o robô está no trecho do degrau em que o NMPC cai menos que o LQR.
+
+    A troca vem 25 cm antes da beirada: em cima dela, as quedas dobravam.
+    """
+    axle = env.data.xpos[list(env.legs.wheel_body), 0].mean()
+    return env.scene.kind == "queda" and DROP[0] <= axle < DROP[1]
+
+
 class RealTeacher(Teacher):
-    """O LQR que conhece o robô, mais o que o firmware deixou de compensar."""
+    """O LQR que conhece o robô, mais o que o firmware deixou de compensar. No degrau, o NMPC."""
 
     def __init__(self, env):
         super().__init__(env)
         self.balance = KnowingLQR(env)
+        scene = getattr(env, "scene", None)
+        self.planner = HeldMPC(env) if scene and scene.kind == "queda" else None
 
     def __call__(self, env):
         action, defects = super().__call__(env), env.defects
@@ -131,6 +144,9 @@ class RealTeacher(Teacher):
         missing = (defects.friction / env.robot.motor - defects.known) * np.tanh(torque / SOFT)
         missing += MOTOR.back_emf_damping * rate * (1 - defects.battery) / defects.battery
         action[0] = np.clip((torque + missing) / LIMIT, -env.PEAK, env.PEAK)
+        if self.planner:
+            planned = self.planner.common(env) / LIMIT  # também fora do trecho, para ele aprender o que falta no modelo
+            action[0] = planned if dropping(env) else action[0]
         return action
 
 

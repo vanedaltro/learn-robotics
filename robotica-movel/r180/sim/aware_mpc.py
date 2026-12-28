@@ -11,7 +11,7 @@ from math import cos
 import numpy as np
 
 from .arena import HORIZON, PLAN_PERIOD, LinearMPC
-from .body_env import TICKS
+from .body_env import LIMIT, TICKS
 from .legs import length_for
 from .memory_env import SPAN
 from .mpc import D, b, box_qp, g, length, mass, r
@@ -50,7 +50,7 @@ class AwareMPC(LinearMPC):
         _, equilibrium = self.schedule(float(np.mean(length_for(env.command))))
         now = self.state(env, equilibrium)
         now[1] = env.speed
-        self.learn(now)
+        self.learn(now, [self.sent[0]])
         if env.ticks % TICKS == 0:
             start, path = now, self.future(env)
             for torque in list(self.sent)[1:]:
@@ -62,13 +62,20 @@ class AwareMPC(LinearMPC):
         self.sent.append(torque)
         return torque
 
-    def learn(self, now):
-        """A diferença entre o que o modelo previa e o que aconteceu entra devagar na estimativa."""
+    def learn(self, now, torques):
+        """A diferença entre o que o modelo previa e o que aconteceu entra devagar na estimativa.
+
+        torques são os que chegaram às rodas desde a última vez, um a cada 4 ms.
+        """
+        time = period * len(torques)
         if self.before is not None:
-            wrong = (now - advance(self.before, self.sent[0], self.missing, period))[[1, 3]] / period
+            expected = self.before
+            for torque in torques:
+                expected = advance(expected, torque, self.missing, period)
+            wrong = (now - expected)[[1, 3]] / time
             coupling = SWING * cos(now[2])
             force = np.array([[D[0, 0], coupling], [coupling, D[1, 1]]]) @ wrong
-            self.missing = np.clip(self.missing + period / self.settle * force, -MOST, MOST)
+            self.missing = np.clip(self.missing + time / self.settle * force, -MOST, MOST)
         self.before = now.copy()
 
     def solve(self, now, future):
@@ -84,3 +91,22 @@ class AwareMPC(LinearMPC):
         error = (path[:, 0].real - future).ravel() - slope @ u
         return box_qp(slope.T @ w.W @ slope + w.R * np.eye(HORIZON), slope.T @ w.W @ error - w.R * hold, self.limit)
 
+
+class HeldMPC(AwareMPC):
+    """O mesmo controle para quem decide a cada 8 ms e nem sempre obedece a ele: o professor da rede.
+
+    Em vez de lembrar o que pediu, lê do ambiente o torque que saiu.
+    """
+
+    def common(self, env):
+        if env.ticks % TICKS == 0:
+            _, equilibrium = self.schedule(float(np.mean(length_for(env.command))))
+            now = self.state(env, equilibrium)
+            now[1] = env.speed
+            self.sent.append(LIMIT * float(env.action[0]))
+            self.learn(now, list(self.sent))
+            path = self.future(env)
+            path[:, 0] += period * env.target()[3] * cos(env.error[2])
+            self.torques = self.solve(advance(now, self.sent[-1], self.missing, period), path)
+            self.total = float(np.clip(self.total + env.error[0] * PLAN_PERIOD, -SPAN[0], SPAN[0]))
+        return float(np.clip(self.torques[0] - self.gain * self.total, -self.limit, self.limit))

@@ -217,7 +217,7 @@ class ControllerTest(unittest.TestCase):
             python.missing, python.before, python.torques = np.zeros(2), None, np.zeros(15)
             python.sent.extend(sent)
             for state in (before, now):
-                python.learn(state)
+                python.learn(state, [python.sent[0]])
             best = python.solve(advance(now, sent[-1], python.missing, 0.004), future)
             np.testing.assert_allclose(np.frombuffer(memory, np.float32, 15), best, atol=2e-5)
             limited += np.abs(best).max() > 0.999 * PEAK
