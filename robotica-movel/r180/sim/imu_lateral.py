@@ -125,7 +125,7 @@ def show(job):
 def rehearse(job, flat, rough, draw=lesson):
     """Como em imu_train, mas a resposta é a de uma rede anterior, corrigida só no momento da aula.
 
-    draw sorteia a cena de cada ensaio.
+    draw sorteia a cena de cada ensaio. A correção pode ter times(), que diz quantas vezes o momento entra na aula.
     """
     trials, student, (correction, before, expert, kinds) = job
     torch.set_num_threads(1)
@@ -138,8 +138,9 @@ def rehearse(job, flat, rough, draw=lesson):
         correct, done, leads = correction(env, expert), False, rng.choice(LEADS)
         while not done:
             answer = correct(obs, before.predict(obs, deterministic=True)[0].copy())
-            seen.append(obs.astype(np.float16))
-            answers.append(answer)
+            times = correct.times() if hasattr(correct, "times") else 1
+            seen += [obs.astype(np.float16)] * times
+            answers += [answer] * times
             action = answer if rng.random() < leads else student.predict(obs, deterministic=True)[0]
             obs, _, fell, late, _ = env.step(action + rng.normal(0, SHAKE))
             done = fell or late

@@ -9,9 +9,22 @@ from stable_baselines3 import PPO
 from stable_baselines3.common.vec_env import DummyVecEnv
 
 from sim import memory_train
-from sim.body_terrain import draw_terrain
+from sim.body_terrain import crossing, draw_terrain
+from sim.imu_lateral import LEGS, MORE_RAMPS, rehearse
 from sim.memory_net import BASE, EVERY, SIZE, Memory, MemoryEnv, MemoryTerrainEnv, world_for
-from sim.memory_train import NAME, QUIET_SCENES, START, Learner, MemorySafeEnv, StillLegs, padded, secrets, widened
+from sim.memory_train import (
+    CLIMB_TIMES,
+    NAME,
+    QUIET_SCENES,
+    START,
+    CarefulClimbs,
+    Learner,
+    MemorySafeEnv,
+    StillLegs,
+    padded,
+    secrets,
+    widened,
+)
 from sim.real_env import RealEnv, RealTerrainEnv, real_world
 from sim.real_ppo import new_model, save_plain
 from sim.rl_train import FOLDER
@@ -70,6 +83,22 @@ class MemoryNetTest(unittest.TestCase):
             self.assertEqual((answer[1], answer[2], answer[3]), (0.1, 0.2, right))
         self.assertGreaterEqual(QUIET_SCENES[0] * QUIET_SCENES[1].count("lombada") / len(QUIET_SCENES[1]), 0.32)
 
+    def test_lesson_repeats_the_climb_of_the_bump(self):
+        """Regressão: valendo o mesmo que os outros momentos, os 10 cm da subida quase não eram aprendidos."""
+        legs, sizes = FOLDER / LEGS.format(0), {}
+        for kind in ("lombada", "rampa"):
+            def draw(rng, *_, kind=kind):
+                return True, dict(scene=draw_terrain(rng, 0.3, kind), plan=crossing())
+            for lesson in (StillLegs, CarefulClimbs):
+                job = [(1, 0)], legs, (lesson, legs, legs, MORE_RAMPS)
+                seen, answers, _ = rehearse(job, RealEnv(), RealTerrainEnv(), draw)
+                self.assertEqual(len(seen), len(answers))
+                sizes[kind, lesson] = len(seen)
+        extra = sizes["lombada", CarefulClimbs] - sizes["lombada", StillLegs]
+        self.assertGreater(extra, 0)
+        self.assertEqual(extra % (CLIMB_TIMES - 1), 0)
+        self.assertEqual(sizes["rampa", CarefulClimbs], sizes["rampa", StillLegs])
+
     def test_ppo_trains_with_the_memory_and_saves_the_plain_format(self):
         start = self.folder / "start"
         widened(START.format(0), MemoryEnv(self.gru)).save(start)
@@ -85,6 +114,7 @@ class MemoryNetTest(unittest.TestCase):
             self.assertIsInstance(world_for("corpo_imu_memoria_quieta_ppo_1"), MemoryEnv)
             self.assertIsInstance(world_for("corpo_imu_memoria_freio_ppo_1"), MemoryEnv)
             self.assertIsInstance(world_for("corpo_imu_memoria_beirada_ppo_1"), MemoryEnv)
+            self.assertIsInstance(world_for("corpo_imu_memoria_subida_ppo_1"), MemoryEnv)
         for name in ("corpo_imu_degrau_ppo_2", "imu pid 24 2 3 8"):
             self.assertIs(type(world_for(name)), type(real_world(name)))
 
