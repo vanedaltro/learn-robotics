@@ -159,11 +159,14 @@ class RealTest(unittest.TestCase):
         push = env.model.body_mass.sum() * 0.5 * radius  # o pedido freia a 0,5 m/s²
         self.assertAlmostEqual(speeding(env)[0], -push / 2)
 
-    def test_teacher_does_not_force_a_slippery_bump(self):
-        """Regressão: a roda patinava, o professor inclinava o robô para recuperar a posição, e ele tombava."""
+    def test_teacher_does_not_force_a_bump(self):
+        """Regressão: a roda patinava, o professor inclinava o robô para recuperar a posição, e ele tombava.
+
+        A regra não pode depender do atrito: a rede não o conhece e não aprendia a imitá-la.
+        """
         env = RealTerrainEnv()
         for kind, friction, place, expected in (("lombada", 0.45, 0.42, True), ("lombada", 0.45, 0.6, False),
-                                                ("lombada", 0.8, 0.42, False), ("rampa", 0.45, 0.42, False)):
+                                                ("lombada", 0.8, 0.42, True), ("rampa", 0.45, 0.42, False)):
             options = toughest(1, 1.0, kind)
             scene = replace(options["scene"], robot=replace(options["scene"].robot, friction=friction))
             env.reset(seed=1, options=options | dict(scene=scene))
