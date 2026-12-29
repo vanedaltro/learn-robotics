@@ -17,6 +17,8 @@ No episódio 11 a rede corrigia o LQR. Aqui ela fica sozinha: recebe os sensores
 | [26 · Segurar as pernas](26-segurar-as-pernas.ipynb) | O que o LQR faz melhor no empurrão, e dá para ensinar? |
 | [27 · Parar na rampa](27-parar-na-rampa.ipynb) | Dá para parar no ponto da rampa sem cair mais? Passar na prova basta? |
 
+**Resultado:** depois destes cadernos, uma rede única com memória passou na prova final no robô realista do simulador. Em 10.200 ensaios, ela caiu 683 vezes, contra 894 do LQR, o melhor dos cinco clássicos em quedas, e não perdeu com clareza de nenhum deles em nenhuma cena. Nada foi testado no robô de verdade.
+
 **O que falta:** o [plano da rede única](PLANO-REDE-UNICA.md) reúne as dificuldades, o que não funcionou e as próximas etapas, cada uma com um critério para dizer que acabou.
 
 ## Onde chegamos: caderno 27
