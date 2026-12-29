@@ -58,11 +58,17 @@ class KnowingMPC(LinearMPC):
     drop escolhe o ponto do corpo cuja velocidade é controlada, em metros abaixo do quadril.
     """
 
+    heard = 0.0  # parte da velocidade que vem dos sensores do robô, e não do simulador
+
     def __init__(self, env, distance=0.0125, effort=0.0025, drop=0.04, reach=0.05):
         plant = TruePlant(env)
         super().__init__(plant, distance, effort)
         self.A, self.B = step_model(plant.design_posture)
         self.drop, self.reach = drop, reach
+
+    def rest(self, env):
+        """Torque por roda e inclinação que deixam o robô parado. No plano, zero."""
+        return 0.0, 0.0
 
     def now(self, env):
         """Estado de quando o torque decidido agora chegar às rodas."""
@@ -70,9 +76,13 @@ class KnowingMPC(LinearMPC):
         state = self.state(env, 0.0)
         state[2] = lean(env)
         wanted = env.target()[3] * cos(env.error[2])
-        state[1] = vx * cos(yaw) + vy * sin(yaw) - wanted
+        real = vx * cos(yaw) + vy * sin(yaw)
+        state[1] = real + self.heard * (env.speed - real) - wanted
+        hold, tilt = self.rest(env)
+        state[2] -= tilt
         for pair in list(env.queue)[:env.robot.delay]:
-            state = self.A @ state + self.B * env.robot.motor * float(np.mean(pair))
+            state = self.A @ state + self.B * (env.robot.motor * float(np.mean(pair)) - hold)
+        state[2] += tilt
         state[0] = np.clip(state[0], -self.reach, self.reach)
         state[1] += wanted - self.drop * state[3]
         return state
