@@ -4,9 +4,12 @@ import threading
 import unittest
 from unittest import mock
 
+from sim.export_c import headers
 from sim.pilotar import Drive
 from sim.placa import Local
 from sim.prioridade import POLICY, hurry, limits, system
+
+from .test_hil import INPUTS
 
 
 def policy():
@@ -40,7 +43,7 @@ class HurryTest(unittest.TestCase):
             self.assertFalse(hurry(8.0))
 
     def test_only_the_real_time_pilot_hurries(self):
-        board = Local()
+        board = Local(headers(INPUTS))
         self.addCleanup(board.close)
         for fast in (False, True):
             drive = Drive(board, "plano", fast=fast)

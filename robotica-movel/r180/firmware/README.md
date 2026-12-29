@@ -110,15 +110,17 @@ O controle só vale depois de passar com os direcionais no centro. Testado com o
 
 Os cinco estão gravados na placa e recebem as mesmas leituras, a mesma velocidade e a mesma posição estimadas. Dá para trocar com o robô andando. Os clássicos têm os ajustes das provas e decidem a cada 4 ms; a rede, a cada 8 ms. O MPC e o NMPC, o não linear, replanejam a cada 8 ms e corrigem o erro acumulado a cada 4.
 
-A rede é a `corpo_imu_degrau_ppo_2`, em 8 bits. Ela treinou com picos de 35 mN·m e pode pedi-los com o motor frio. O controlador estima o calor pelo torque e, perto do limite, desce até 21 mN·m, o que o motor aguenta sem parar. O NMPC também foi ajustado com esses picos. O LQR, o PID e o MPC ficam em 25 mN·m, o limite em que foram ajustados. Por isso o placar do painel não compara os cinco em pé de igualdade. O nome no painel vem da resposta da placa.
+A rede é a `corpo_imu_memoria_ladeira_ppo_0`, em 8 bits: a que passou na prova final. Ela guarda um resumo do ensaio inteiro, atualizado a cada 32 ms com qualquer controlador no comando. Ela treinou com picos de 35 mN·m e pode pedi-los com o motor frio. O controlador estima o calor pelo torque e, perto do limite, desce até 21 mN·m, o que o motor aguenta sem parar. O NMPC também foi ajustado com esses picos. O LQR, o PID e o MPC ficam em 25 mN·m, o limite em que foram ajustados. Por isso o placar do painel não compara os cinco em pé de igualdade. O nome no painel vem da resposta da placa.
 
 | Na placa, pela USB | Rede | MPC | NMPC |
 |---|---:|---:|---:|
-| conta, em média | 3,0 ms | 0,2 ms | 1,1 ms |
-| conta, pior caso | 3,5 ms | 1,0 ms | 2,5 ms |
+| conta, em média | 4,0 ms | 0,7 ms | 1,6 ms |
+| conta, pior caso | 6,1 ms | 2,6 ms | 4,1 ms |
 | ciclo de decisão | 8 ms | 4 ms | 4 ms |
 
-Quedas em 10 travessias do parque com cada um, no acelerador máximo, com o C no computador:
+O pior caso é a decisão em que a memória também anda, uma em cada quatro. Com o NMPC ela passa um pouco dos 4 ms: o simulador espera, mas o robô de verdade não esperaria.
+
+Quedas em 10 travessias do parque com cada um, no acelerador máximo, com o C no computador e a rede anterior, `corpo_imu_degrau_ppo_2`:
 
 | Obstáculo | rede | LQR | PID | MPC |
 |---|---:|---:|---:|---:|

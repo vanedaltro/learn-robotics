@@ -6,7 +6,7 @@ import unittest
 
 import numpy as np
 
-from sim.export_c import classic_header, finalist, header, robot_header
+from sim.export_c import headers
 from sim.hil import scenario
 from sim.pilotar import Drive
 from sim.placa import CONTROLLERS, HALTS, Local
@@ -23,8 +23,7 @@ GOOD = np.r_[theta_eq, np.zeros(7), 9.81, 0, 0]  # parado, em pé
 class SafetyTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.board = Local({"rede_dados.h": header(finalist(INPUTS)), "controle_dados.h": robot_header(),
-                           "classicos_dados.h": classic_header()})
+        cls.board = Local(headers(INPUTS))
         cls.addClassCleanup(cls.board.close)
 
     def setUp(self):

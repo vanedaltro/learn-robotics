@@ -2,12 +2,15 @@
 #pragma once
 
 #include "classicos.h"
+#include "memoria.h"
 #include "protocolo.h"
 #include "rede.h"
 #include "seguranca.h"
 
 typedef struct {
     Rede rede;
+    Memoria memoria; // só a rede usa, mas ela lembra também do tempo em que outro dirigiu
+    float entrada[REDE_ENTRADAS];
     uint32_t (*relogio_us)(void);
     Controle controle;
     Classicos classicos;

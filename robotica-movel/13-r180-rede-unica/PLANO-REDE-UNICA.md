@@ -8,7 +8,7 @@ Os caminhos `sim/` e os arquivos `.json` citados aqui ficam em [`robotica-movel/
 
 ## 1 · Onde estamos
 
-**A meta foi cumprida na simulação do robô realista, em 29/12/2026.** A rede `../r180/politicas/corpo_imu_memoria_ladeira_ppo_0.zip` passou na prova final contra o LQR, os dois MPC, o NMPC e o PID, e as outras duas sementes também. Nenhum deles ganha dela com clareza em nenhuma das sete cenas, nem em quedas nem em posição. As tabelas estão na seção 5, em "Etapa 5 · Prova final". **Nada foi testado no robô de verdade**, e esta rede ainda não roda na placa.
+**A meta foi cumprida na simulação do robô realista, em 29/12/2026.** A rede `../r180/politicas/corpo_imu_memoria_ladeira_ppo_0.zip` passou na prova final contra o LQR, os dois MPC, o NMPC e o PID, e as outras duas sementes também. Nenhum deles ganha dela com clareza em nenhuma das sete cenas, nem em quedas nem em posição. As tabelas estão na seção 5, em "Etapa 5 · Prova final". Ela já roda no ESP32, com pesos de 8 bits, no comando do robô simulado ("A rede com memória na placa", na etapa 6). **Nada foi testado no robô de verdade.**
 
 **No robô simples, sem os defeitos do motor**, a melhor rede é `../r180/politicas/corpo_imu_pernas_1.zip`, do [caderno 26](26-segurar-as-pernas.ipynb). Ali falta um item de catorze, e ele é pequeno.
 
@@ -795,7 +795,7 @@ O que esta validação **não** prova:
 
 A correção custou precisão: contra a etapa 1n, a rede para 1,2 mm mais longe, e na rampa de 2 a 5 mm. As quedas somadas foram de 429 para 398 (p = 0,03 juntando as sementes, que usam os mesmos robôs; em cada uma, a diferença não é clara).
 
-Os resultados estão em `../r180/politicas/validacao_memoria_ladeira.json`. A placa continua com a `corpo_imu_degrau_ppo_2`: esta rede precisa da memória em C, que ainda não existe.
+Os resultados estão em `../r180/politicas/validacao_memoria_ladeira.json`. Esta rede precisa da memória em C, que veio depois da prova final (etapa 6).
 
 ```bash
 python -m sim.memory_train velocidade 0 && python -m sim.memory_train velocidade_ppo 0  # etapa 1n
@@ -978,7 +978,7 @@ Repeti a finalista em **300 robôs novos** por cena: 22 quedas contra 21 na ramp
 1. **De 8 bits para cima, a perda aparece na precisão, e não nas quedas.** Com 6 bits a precisão piora muito, e com 4 a rede deixa de funcionar.
 2. **Os pesos da entrada precisam ser nivelados.** Poucos chegam a 3,4, e a maioria fica perto de 0,15. Multiplicar cada sinal por uma potência de 2 e dividir os pesos dele não muda a rede, e corta o erro do torque pela metade.
 3. **A última camada merece 16 bits.** Ela tem só 1.028 números e é a que mais erra.
-4. **Ajustar os desvios não ajudou.** O erro muda com a situação, não é constante.
+4. **Ajustar os desvios não ajudou** esta rede. O erro muda com a situação, não é constante. Na rede com memória, com um passo por neurônio, ajudou.
 
 #### O tempo no chip
 
@@ -1013,7 +1013,7 @@ O controlador inteiro já roda no ESP32, em C: ele recebe as leituras dos sensor
 
 #### A rede do PPO na placa
 
-A placa agora usa a `corpo_imu_degrau_ppo_2` no lugar da `corpo_imu_pernas_1`. Das três sementes, é a mais equilibrada: empata em quedas com a 0 e erra 4 mm menos na rampa. Medi em 60 robôs já gastos por cena, no robô com defeitos. Quedas em rampa, lombada, degrau e lateral:
+Esta foi a rede da placa até 29/12/2026, no lugar da `corpo_imu_pernas_1`: a `corpo_imu_degrau_ppo_2`. Das três sementes, é a mais equilibrada: empata em quedas com a 0 e erra 4 mm menos na rampa. Medi em 60 robôs já gastos por cena, no robô com defeitos. Quedas em rampa, lombada, degrau e lateral:
 
 | Versão | Quedas |
 |---|---:|
@@ -1025,6 +1025,48 @@ A placa agora usa a `corpo_imu_degrau_ppo_2` no lugar da `corpo_imu_pernas_1`. D
 - **O pico precisa ir junto.** A placa cortava o torque em 25 mN·m, e a rede treinou com picos de 35. O C passou a estimar o calor do motor com a mesma conta da simulação.
 - **Os 8 bits custam precisão, não quedas:** o controlador inteiro em C caiu 13 vezes em 240, contra 12 da rede exata, e ficou cerca de 3 mm mais longe do alvo.
 - **O calor é estimado pelo torque.** Os 35 mN·m, os 21 contínuos e os 4 s são hipóteses. É preciso medir no motor antes de ligar as rodas. A conta recomeça do frio a cada início.
+
+#### A rede com memória na placa
+
+A placa agora usa a `corpo_imu_memoria_ladeira_ppo_0`, a que passou na prova final. A memória, uma GRU, virou `memoria.c`, também com pesos de 8 bits.
+
+**A primeira versão em 8 bits perdeu a vantagem na lombada:** 191 quedas em 1.800, contra 159 da rede exata (p < 0,001) e 188 do LQR. Quase todo o erro vinha da rede, e não da memória. Dois ajustes cortaram o erro médio das ações para cerca de um terço, sem treinar de novo:
+
+1. **Um passo por neurônio**, sem obrigar potência de 2. Antes, um neurônio com pesos grandes obrigava os outros 255 a usar o passo dele.
+2. **Desvios corrigidos**, para a média de cada soma voltar a ser a da rede exata.
+
+Quedas nos robôs que a prova final já gastou:
+
+| Cena | Robôs | **8 bits** | Exata | LQR | MPC seguro | MPC preciso | NMPC | PID |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| rampa | 1.800 | **26** | 27 | 47 | 45 | 101 | 88 | 363 |
+| lombada | 1.800 | **147** | 159 | 188 | 228 | 257 | 373 | 561 |
+| degrau | 1.800 | **58** | 59 | 89 | 97 | 98 | 73 | 383 |
+| meia rampa | 600 | **3** | 3 | 52 | 63 | 67 | 81 | 268 |
+| lateral | 1.800 | **86** | 82 | 97 | 90 | 102 | 100 | 274 |
+| plano | 600 | **0** | 0 | 1 | 0 | 7 | 13 | 90 |
+| 50% além | 1.800 | **350** | 353 | 420 | 477 | 766 | 891 | 1.272 |
+| **total** | 10.200 | **670** | 683 | 894 | 1.000 | 1.398 | 1.619 | 3.211 |
+
+- **Os 8 bits não custam quedas**: 670 contra 683 (p = 0,29). A posição piora 0,4 ± 0,1 mm. As 12 quedas a menos na lombada não querem dizer que 8 bits seja melhor: em sete cenas, um p de 0,03 aparece por acaso.
+- **Contra cada clássico, o critério da prova continua valendo:** nenhum ganha dela com clareza em nenhuma cena.
+- **Não é outra prova final.** Os robôs não são novos, e o ajuste dos 8 bits foi escolhido depois de ver a primeira versão falhar na lombada deles. O erro das ações, que decidiu a escolha, foi medido em outros robôs.
+
+Medido na placa, pela USB, no comando do robô simulado:
+
+| | Média | Pior caso |
+|---|---:|---:|
+| Decisão da rede, sem atualizar a memória | 3,5 ms | |
+| Decisão da rede com a memória, uma em cada quatro | 5,4 ms | 6,1 ms |
+| **Todas as decisões da rede** | **4,0 ms** | **6,1 ms** |
+| NMPC no comando, com a memória ouvindo | 1,6 ms | 4,1 ms |
+
+- **Cabe nos 8 ms, com folga menor.** A rede anterior levava 3,0 ms em média e 3,5 no pior caso. O treino sorteia o atraso, mas não esta variação de uma decisão para outra.
+- **O NMPC passa um pouco do passo dele.** Ele decide a cada 4 ms, e o pior caso, uma vez a cada 32 ms, chega a 4,1. No simulador isso não atrapalha, porque ele espera. No robô, a conta da memória precisará ser dividida entre as decisões.
+- **A placa responde como o C no computador:** a maior diferença na ação foi de 0,004, em 2.332 decisões.
+- **Sobram 47 kB de RAM** com tudo ligado. A primeira tentativa nem ligava: os pesos ocupam 199 kB, e o Wi-Fi não achava memória. Os da GRU foram para a sobra da memória de instruções, e o Wi-Fi ficou com menos reservatórios. **Falta testar a conversa por Wi-Fi com esse ajuste.**
+
+`python -m sim.board_exam` repete a tabela das quedas em uns 20 minutos. Os resultados estão em `../r180/politicas/prova_memoria_8bits.json`.
 
 **O que falta:** medir no S3, que tem instruções vetoriais e deve ser mais rápido, e com a IMU e os encoders ligados.
 

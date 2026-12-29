@@ -26,9 +26,10 @@ MARK = b"\xa5\x5a"
 BAUD, PORT = 921_600, 5179
 BOOT = 0.8  # segundos até o controlador responder depois de ligar
 # gerados por sim.export_c
-DATA = "rede_dados.h", "controle_dados.h", "classicos_dados.h", "mpc_dados.h", "nmpc_dados.h"
+DATA = "rede_dados.h", "memoria_dados.h", "controle_dados.h", "classicos_dados.h", "mpc_dados.h", "nmpc_dados.h"
 # o que também roda no computador
-PORTABLE = "busca.c", "classicos.c", "controle.c", "mpc.c", "nmpc.c", "rede.c", "protocolo.c", "seguranca.c", "sessao.c"
+PORTABLE = ("busca.c", "classicos.c", "controle.c", "memoria.c", "mpc.c", "nmpc.c", "rede.c", "protocolo.c",
+            "seguranca.c", "sessao.c")
 TRIES, WAIT = 10, 0.05  # tentativas por passo e segundos de espera em cada uma
 
 Reply = namedtuple("Reply", "step controller action torque servo micros halt")
@@ -195,7 +196,7 @@ def build(folder, data):
     here = Path(folder)
     (here / "src").mkdir()
     shutil.copy(FOLDER.parent / "computador.c", here)
-    for name in (*PORTABLE, *(n.replace(".c", ".h") for n in PORTABLE), "conta.h"):
+    for name in (*PORTABLE, *(n.replace(".c", ".h") for n in PORTABLE), "conta.h", "inteiros.h"):
         shutil.copy(FOLDER / name, here / "src")
     for name in DATA:
         if name not in data and not (FOLDER / name).exists():
@@ -236,6 +237,12 @@ class Local(Board):
         self._send(message)
         found, _ = parse(self._receive())
         self.last = decode(found[1]) if found and found[0] == OUTPUT else None
+
+    def memory(self):
+        """Os 64 números que a rede guarda sobre o ensaio inteiro."""
+        values = (ctypes.c_float * 64)()
+        self.code.computador_memoria(values)
+        return np.array(values)
 
     def neurons(self):
         """O que saiu das duas camadas da rede na última decisão dela, uma linha para cada."""

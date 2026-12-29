@@ -16,24 +16,27 @@ Comece por `sessao.c`: ele mostra o ciclo inteiro em poucas linhas.
 | `nmpc.c` | o MPC não linear: o pêndulo, o atraso, a força estimada e a conta do plano | não |
 | `busca.c` | os melhores 15 torques dentro do limite do motor, para os dois MPCs | não |
 | `seguranca.c` | quando desligar os motores. Não conhece o controlador | não |
-| `rede.c` | a rede quantizada, só com inteiros | não; usa a instrução MAC16 se ela existir |
+| `memoria.c` | os 64 números que a rede guarda sobre o ensaio inteiro, uma GRU quantizada | não |
+| `rede.c` | a rede quantizada | não |
 | `protocolo.c` | quadros, CRC e formato das mensagens | não |
 | `sessao.c` | junta tudo: uma mensagem entra, o controlador escolhido decide, uma resposta sai | não |
+| `inteiros.h` | a multiplicação de pesos de 8 bits por sinais de 16, que a rede e a memória usam | não; usa a instrução MAC16 se ela existir |
 | `conta.h` | as funções `limita` e `produto` | não |
 | `ligacao_usb.c` | a serial da USB | sim |
 | `ligacao_wifi.c` | Wi-Fi e UDP | sim |
 | `main.c` | copia os pesos para a RAM e liga as tarefas | sim |
 | `../computador.c` | o mesmo controlador como biblioteca do computador, para os testes | não |
 
-`rede_dados.h`, `controle_dados.h`, `classicos_dados.h`, `mpc_dados.h` e `nmpc_dados.h` são gerados por `python -m sim.export_c`, a partir da rede treinada, das medidas do simulador, dos ganhos usados nas provas e dos modelos do robô. Não edite: mude o Python e gere de novo.
+`rede_dados.h`, `memoria_dados.h`, `controle_dados.h`, `classicos_dados.h`, `mpc_dados.h` e `nmpc_dados.h` são gerados por `python -m sim.export_c`, a partir da rede treinada, das medidas do simulador, dos ganhos usados nas provas e dos modelos do robô. Não edite: mude o Python e gere de novo.
 
 ## O que acontece em cada decisão
 
 1. **`controle_sente`**, duas vezes, uma a cada 4 ms. Soma o acelerômetro e corrige com as rodas. A roda que patina é ignorada por um tempo.
 2. **`controle_pede`**. Recebe onde o robô deve estar, acumula o erro e guarda a leitura no histórico.
 3. **`controle_entrada`**. Monta os 296 números: três leituras inteiras, o erro acumulado, 256 ms de passado fino, 0,96 s de passado grosso e os próximos 120 ms do pedido.
-4. **`rede_inteira`**. Escolhe quatro ações de -1 a 1: torque comum, giro, pernas juntas e pernas opostas.
-5. **`controle_atua`**, duas vezes. Transforma as ações em torque e em ângulo dos servos, com os limites de torque e de velocidade.
+4. **`memoria_anda`**. Uma vez a cada quatro decisões, ou 32 ms, mistura o que ela lembra com essas entradas. O resumo, de 64 números, entra na rede junto com as 296.
+5. **`rede_inteira`**. Escolhe quatro ações de -1 a 1: torque comum, giro, pernas juntas e pernas opostas.
+6. **`controle_atua`**, duas vezes. Transforma as ações em torque e em ângulo dos servos, com os limites de torque e de velocidade.
 
 ## Desligamento de segurança
 
@@ -54,9 +57,18 @@ No ESP32 de verdade, por USB, os quatro tipos de leitura ruim, a IMU travada e o
 
 **O que ela não percebe:** um encoder parado, porque segurar o robô na rampa também exige força com a roda parada; e uma IMU que erra devagar.
 
+## Os pesos em 8 bits
+
+- **Um passo por neurônio.** Cada neurônio tem um número real que diz quanto vale uma unidade da sua soma. A soma é em inteiros, e só o resultado vira ponto flutuante.
+- **Os desvios compensam o erro médio** do arredondamento, medido em robôs simulados já gastos.
+- **Onde ficam.** Na flash, ler os pesos demoraria demais. Os da rede, 156 kB, vão para a RAM comum. Os da memória, 43 kB, vão para a sobra da memória de instruções, que só entrega 4 bytes por vez. Por isso `soma_inteira` lê os pesos de quatro em quatro.
+- **O Wi-Fi ficou com poucos reservatórios**, em `sdkconfig.defaults`: com os padrões, a memória da placa acabava ao ligá-lo. Sobram 47 kB com tudo ligado, e a placa mostra esse número na serial ao ligar.
+
+Se mudar `sdkconfig.defaults`, apague o `sdkconfig.esp32dev`, que o PlatformIO gera e não atualiza sozinho.
+
 ## Os clássicos
 
-`sessao.c` troca os passos 3 e 4 por uma chamada de `classicos.c`. O resto é igual.
+`sessao.c` troca o passo 5 por uma chamada de `classicos.c`. O resto é igual, e a memória também anda: assim a rede assume no meio do ensaio já conhecendo o robô. Isso custa 1,8 ms a cada 32 ms, também com um clássico no comando.
 
 - **LQR:** quatro ganhos, sobre posição, velocidade, inclinação e giro, que mudam com o comprimento da perna. Soma um termo do erro acumulado.
 - **PID:** a posição pede velocidade, a velocidade pede inclinação e a inclinação pede torque. O laço de velocidade anda a cada 20 ms.
@@ -71,7 +83,7 @@ rede       PASSO ─ decide 4 + 4 ms ───────────── PAS
 clássicos  PASSO ─ decide 4 ms ─ MEIO ─ decide 4 ms ─ PASSO
 ```
 
-Na troca, quem assume começa sem erro acumulado. A estimativa e o histórico continuam, então a rede não perde a memória enquanto um clássico dirige.
+Na troca, quem assume começa sem erro acumulado. A estimativa e o histórico continuam, e a memória da rede segue ouvindo os sensores enquanto um clássico dirige. Só um novo `INICIO` a apaga.
 
 ### O MPC por dentro
 
@@ -132,7 +144,7 @@ Sem o arquivo, o Wi-Fi nem liga. A senha fica gravada dentro do programa, na mem
 python -m unittest tests.test_hil tests.test_export_c   # na pasta do projeto
 ```
 
-Eles compilam estes arquivos no computador e conferem que as 296 entradas batem com as do treino, que a rede, o LQR, o PID e os dois MPCs agem como os do Python, que o plano dos MPCs é o melhor mesmo no limite do motor, que a força estimada na rampa é a da gravidade, e que mensagem estragada, repetida ou pulada é tratada certo. `tests.test_seguranca` provoca cada falha com todos os controladores. Também trocam de controlador a cada meio segundo com o robô andando.
+Eles compilam estes arquivos no computador e conferem que as 296 entradas batem com as do treino, que a memória guarda os mesmos números do Python e não para com um clássico no comando, que a rede, o LQR, o PID e os dois MPCs agem como os do Python, que o plano dos MPCs é o melhor mesmo no limite do motor, que a força estimada na rampa é a da gravidade, e que mensagem estragada, repetida ou pulada é tratada certo. `tests.test_seguranca` provoca cada falha com todos os controladores. Também trocam de controlador a cada meio segundo com o robô andando.
 
 ## Antes de ligar motores de verdade
 

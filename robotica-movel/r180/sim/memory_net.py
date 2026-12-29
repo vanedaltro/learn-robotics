@@ -33,13 +33,17 @@ class Memory:
     def reset(self):
         self.state, self.count = np.zeros(SIZE, np.float32), 0
 
+    def _enter(self, observation):
+        x = self.enter @ observation + self.enter_bias
+        return np.where(x > 0, x, np.expm1(np.minimum(x, 0)))
+
+    def _gates(self, x):
+        return np.split(self.new @ x + self.new_bias, 3), np.split(self.old @ self.state + self.old_bias, 3)
+
     def __call__(self, observation):
         """Recebe toda decisão, mas só atualiza o resumo uma vez a cada EVERY."""
         if self.count % EVERY == 0:
-            x = self.enter @ observation + self.enter_bias
-            x = np.where(x > 0, x, np.expm1(np.minimum(x, 0)))
-            new = np.split(self.new @ x + self.new_bias, 3)
-            old = np.split(self.old @ self.state + self.old_bias, 3)
+            new, old = self._gates(self._enter(observation))
             forget, keep = sigmoid(new[0] + old[0]), sigmoid(new[1] + old[1])
             self.state = (1 - keep) * np.tanh(new[2] + forget * old[2]) + keep * self.state
         self.count += 1

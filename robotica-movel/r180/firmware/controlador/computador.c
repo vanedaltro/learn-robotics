@@ -2,6 +2,7 @@
 #include <string.h>
 #include <time.h>
 
+#include "src/memoria_dados.h"
 #include "src/rede_dados.h"
 #include "src/sessao.h"
 
@@ -13,7 +14,11 @@ static uint32_t relogio_us(void) {
     return (uint32_t)(agora.tv_sec * 1000000LL + agora.tv_nsec / 1000) + adianta;
 }
 
-static Sessao sessao = {.rede = {PESOS1, PESOS2}, .relogio_us = relogio_us};
+static Sessao sessao = {
+    .rede = {PESOS1, PESOS2},
+    .memoria = {.entra = M_PESOS_ENTRA, .nova = M_PESOS_NOVA, .antiga = M_PESOS_ANTIGA},
+    .relogio_us = relogio_us,
+};
 static Receptor receptor;
 
 // Recebe os bytes que iriam para a placa e devolve os que ela mandaria de volta.
@@ -26,6 +31,9 @@ size_t computador_atende(const uint8_t *bytes, size_t quantos, uint8_t quadro[QU
 
 // As 296 entradas da última decisão, para comparar com o Python.
 void computador_entrada(float entrada[CONTROLE_ENTRADAS]) { controle_entrada(&sessao.controle, entrada); }
+
+// O resumo que a memória guarda depois da última decisão.
+void computador_memoria(float resumo[MEMORIA_TAMANHO]) { memcpy(resumo, sessao.memoria.resumo, sizeof sessao.memoria.resumo); }
 
 // O que saiu dos neurônios na última decisão da rede.
 void computador_neuronios(float primeira[OCULTA], float segunda[OCULTA]) {

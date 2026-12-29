@@ -1,5 +1,5 @@
 idf_component_register(
-    SRCS "main.c" "busca.c" "classicos.c" "controle.c" "mpc.c" "nmpc.c" "rede.c" "protocolo.c" "seguranca.c" "sessao.c"
+    SRCS "main.c" "busca.c" "classicos.c" "controle.c" "memoria.c" "mpc.c" "nmpc.c" "rede.c" "protocolo.c" "seguranca.c" "sessao.c"
          "ligacao_usb.c" "ligacao_wifi.c"
     INCLUDE_DIRS "."
     REQUIRES esp_driver_uart esp_event esp_netif esp_timer esp_wifi lwip nvs_flash)

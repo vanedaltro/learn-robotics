@@ -54,8 +54,9 @@ pub struct Estado {
 pub struct Dentro {
     /// Se a cópia chegou à mesma ação que a placa.
     pub confere: bool,
-    /// Rede: as 296 entradas e o que saiu dos 256 neurônios de cada camada, de -9 a 9.
+    /// Rede: as 296 entradas, os 64 números da memória e o que saiu dos 256 neurônios de cada camada, de -9 a 9.
     pub entrada: Vec<i8>,
+    pub memoria: Vec<i8>,
     pub camadas: Vec<Vec<i8>>,
     /// LQR ou PID: dez números em m, rad, s e N·m, na ordem de `computador_classico`, em `controlador/computador.c`.
     pub conta: Vec<f64>,

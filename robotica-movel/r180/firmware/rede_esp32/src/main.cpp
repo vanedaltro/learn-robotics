@@ -1,6 +1,8 @@
 // Mede quanto tempo o ESP32 leva para decidir com a rede. Nenhum pino é acionado.
 #include <Arduino.h>
 
+#include "memoria.h"
+#include "memoria_dados.h"
 #include "rede.h"
 #include "rede_dados.h"
 #include "rede_real.h"
@@ -37,12 +39,34 @@ static uint8_t *copia(const uint8_t *pesos, size_t bytes) {
     return ram;
 }
 
+// A memória faz a conta em uma de cada M_CADA decisões. Aqui conta só essa.
+static void mede_memoria(const Memoria *pesos) {
+    static Memoria memoria;
+    memoria = *pesos;
+    uint32_t maior = 0;
+    uint64_t soma = 0;
+    for (int i = 0; i < REPETICOES; i++) {
+        memoria.decisao = 0;
+        uint32_t antes = micros();
+        memoria_anda(&memoria, EXEMPLO_ENTRADA + i % EXEMPLOS * ENTRADAS);
+        uint32_t tempo = micros() - antes;
+        maior = max(maior, tempo);
+        soma += tempo;
+    }
+    Serial.printf("%-28s media %6lu us  maior %6lu, a cada %d decisoes\n", "memoria, na RAM",
+                  (unsigned long)(soma / REPETICOES), (unsigned long)maior, M_CADA);
+}
+
 static Rede flash = {PESOS1, PESOS2}, ram;
+static Memoria lembranca;
 
 void setup() {
     Serial.begin(115200);
     delay(500);
     ram = {copia(PESOS1, sizeof PESOS1), copia(PESOS2, sizeof PESOS2)};
+    lembranca.entra = copia(M_PESOS_ENTRA, sizeof M_PESOS_ENTRA);
+    lembranca.nova = copia(M_PESOS_NOVA, sizeof M_PESOS_NOVA);
+    lembranca.antiga = copia(M_PESOS_ANTIGA, sizeof M_PESOS_ANTIGA);
 }
 
 void loop() {
@@ -52,5 +76,7 @@ void loop() {
     mede("8/16 bits, na flash", rede_inteira, &flash);
     if (ram.pesos1 && ram.pesos2) mede("8/16 bits, na RAM", rede_inteira, &ram);
     else Serial.println("8/16 bits, na RAM: nao coube");
+    if (lembranca.entra && lembranca.nova && lembranca.antiga) mede_memoria(&lembranca);
+    else Serial.println("memoria, na RAM: nao coube");
     delay(3000);
 }

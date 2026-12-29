@@ -10,7 +10,7 @@ import numpy as np
 from sim.aware_mpc import advance
 from sim.body_bench import controller
 from sim.body_env import Body
-from sim.export_c import MPC, NMPC, PID, classic_header, finalist, header, mpc_header, nmpc_header, robot_header
+from sim.export_c import MPC, NMPC, PID, finalist, finalist_memory, headers
 from sim.hil import inside, scenario, trial
 from sim.imu_env import GRAVITY, ImuEnv
 from sim.imu_exam import LQR
@@ -21,7 +21,8 @@ from sim.placa import CONTROLLERS, STEP, Local, Wifi, frame, parse
 from sim.real_env import HEATING, PEAK, STEADY
 from sim.rl_env import LIMIT, period
 
-INPUTS = np.random.default_rng(0).normal(0, 1, (300, 296)).astype(np.float32)
+INPUTS = np.random.default_rng(0).normal(0, 1, (300, 360)).astype(np.float32)
+INPUTS[:, 296:] = np.tanh(INPUTS[:, 296:])  # o resumo da memória vai de -1 a 1
 
 
 def quiet(script):
@@ -90,8 +91,7 @@ class ControllerTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         # Em pasta temporária: estes passos vêm de ruído e não devem chegar à placa
-        cls.data = {"rede_dados.h": header(finalist(INPUTS)), "controle_dados.h": robot_header(),
-                    "classicos_dados.h": classic_header(), "mpc_dados.h": mpc_header(), "nmpc_dados.h": nmpc_header()}
+        cls.data = headers(INPUTS)
         cls.board = Local(cls.data)
 
     @classmethod
@@ -109,6 +109,36 @@ class ControllerTest(unittest.TestCase):
                 reply = env.obey(self.board, reply)
                 seen, _, fell, _, _ = env.outcome
                 self.assertFalse(fell)
+
+    def test_c_remembers_and_acts_like_the_python_network(self):
+        """A memória e a rede de 8 bits, decisão a decisão, com as entradas que o próprio C montou."""
+        net, memory = finalist(INPUTS), finalist_memory(INPUTS)
+        for scene, seed in (("plano", 3), ("lateral", 6)):
+            env, options = scenario(scene, seed)
+            env.reset(seed=seed, options=options)
+            memory.reset()  # um ensaio novo começa sem lembrar do anterior
+            reply = self.board.start(env.readings[-1], env.request(), env.command[0])
+            for _ in range(400):
+                inputs = self.board.inputs()
+                summary = memory(inputs)
+                np.testing.assert_allclose(self.board.memory(), summary, atol=2e-3, err_msg=scene)
+                action = net.predict(np.r_[inputs, self.board.memory()])[0]
+                np.testing.assert_allclose(reply.action, action, atol=5e-3, err_msg=scene)
+                reply = env.obey(self.board, reply)
+            self.assertGreater(np.abs(summary).max(), 0.1)
+
+    def test_memory_goes_on_while_a_classic_drives(self):
+        """Ao assumir, a rede já conhece o robô. A leitura do meio, que só os clássicos têm, não conta como decisão."""
+        memory = finalist_memory(INPUTS)
+        env, options = scenario("plano", 3)
+        env.reset(seed=3, options=options)
+        self.addCleanup(setattr, self.board, "choice", 0)
+        self.board.choice = 1
+        reply = self.board.start(env.readings[-1], env.request(), env.command[0])
+        for step in range(200):
+            np.testing.assert_allclose(self.board.memory(), memory(self.board.inputs()), atol=2e-3, err_msg=step)
+            self.board.choice = int(step < 150)
+            reply = env.obey(self.board, reply)
 
     def test_c_classics_act_like_the_python_ones_of_the_exams(self):
         """Mesmos sensores, decisão a decisão, a cada 4 ms."""
@@ -277,7 +307,8 @@ class ControllerTest(unittest.TestCase):
         env.reset(seed=3, options=options)
         reply = self.board.start(env.readings[-1], env.request(), env.command[0])
         shown = inside(self.board, reply)
-        self.assertEqual((len(shown["entrada"]), [len(row) for row in shown["camadas"]]), (296, [256, 256]))
+        self.assertEqual((len(shown["entrada"]), len(shown["memoria"]), [len(row) for row in shown["camadas"]]),
+                         (296, 64, [256, 256]))
         self.assertLessEqual(max(map(abs, sum(shown["camadas"], shown["entrada"]))), 9)
         self.assertIsNone(inside(self.board, reply._replace(halt=1)))
         self.assertIsNone(inside(self.board, reply._replace(controller=None)))
@@ -298,7 +329,7 @@ class ControllerTest(unittest.TestCase):
             def leaning():
                 reading = still.copy()
                 reading[:6] += rng.normal(0, 1e-3, 6)  # leituras idênticas desligariam os motores
-                reading[0] += 0.3
+                reading[0] -= 0.3  # para trás: para a frente, a rede nem chega ao pico
                 return reading
 
             self.board.choice = choice
