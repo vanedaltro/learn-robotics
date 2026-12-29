@@ -115,6 +115,8 @@ class MemoryNetTest(unittest.TestCase):
             self.assertIsInstance(world_for("corpo_imu_memoria_freio_ppo_1"), MemoryEnv)
             self.assertIsInstance(world_for("corpo_imu_memoria_beirada_ppo_1"), MemoryEnv)
             self.assertIsInstance(world_for("corpo_imu_memoria_subida_ppo_1"), MemoryEnv)
+            self.assertIsInstance(world_for("corpo_imu_memoria_velocidade_ppo_1"), MemoryEnv)
+            self.assertIsInstance(world_for("corpo_imu_memoria_ladeira_ppo_1"), MemoryEnv)
         for name in ("corpo_imu_degrau_ppo_2", "imu pid 24 2 3 8"):
             self.assertIs(type(world_for(name)), type(real_world(name)))
 

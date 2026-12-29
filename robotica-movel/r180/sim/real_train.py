@@ -36,6 +36,7 @@ STRONG = 0.85, (*["rampa"] * 3, *["lombada"] * 4, "queda", "queda", "meia rampa"
 DIFFERENT, RANGE = 0.25, (1.2, 1.7)  # parte dos ensaios com robôs muito diferentes, e quanto (1 é o normal)
 CALM = 0.05, 0.25  # parte do torque máximo: abaixo da primeira o professor é firme, acima da segunda é suave
 RAMP_START = 0.3  # m
+EASY = 0.5  # parte do erro de posição que ele corrige subindo a rampa. Com 1 cai mais, com 0,35 só perde precisão
 EARLY = 0.1  # s de antecedência para acelerar e frear. A rede enxerga o pedido dos próximos 0,12 s
 CLIMBS = (0.36, 0.46), (0.76, 0.86)  # m, onde a roda sobe cada lombada
 DROP = 0.6, 1.05  # m, de antes da beirada do degrau até o robô se firmar embaixo
@@ -56,10 +57,16 @@ class KnowingLQR(KnowingMPC):
     perto do equilíbrio e suave quando precisa de muito torque, ou quando o robô demora a obedecer.
     """
 
+    heard = 0.15  # com isto ele para mais perto do alvo em todas as cenas. A partir de 0,3, cai mais
+
     def __init__(self, env, distance=0.02, firm=0.0125, effort=0.0035, lever=0.03):
         super().__init__(env, drop=0.0, reach=np.inf)
         self.schedule, self.lever = Schedule(env.design, distance, effort), lever
         self.firm = Schedule(env.design, float(np.interp(env.robot.delay, LATE, (firm, distance))), effort)
+
+    def rest(self, env):
+        """Sem isto, a previsão achava que o torque que só segura o robô na rampa ia acelerá-lo."""
+        return holding(env)
 
     def common(self, env):
         length = float(np.mean(length_for(env.command)))
@@ -68,6 +75,8 @@ class KnowingLQR(KnowingMPC):
         state[1] -= env.target()[3] * cos(env.error[2]) + (length - self.lever) * state[3]
         if climbing(env):
             state[0] = 0.0
+        elif uphill(env):
+            state[0] *= EASY
         hold, tilt = np.add(holding(env), speeding(env))
         state[2] -= tilt
         soft, firm = (hold - float(gains(length)[0] @ state) for gains in (self.schedule, self.firm))
@@ -86,6 +95,14 @@ def holding(env):
         return 0.0, 0.0
     pull = env.model.body_mass.sum() * GRAVITY * radius * sin(radians(scene.size))
     return pull / 2, pull / topple(env)
+
+
+def uphill(env):
+    """Diz se o robô está na rampa para cima, onde corrigir a posição com força o tombava."""
+    scene = getattr(env, "scene", None)
+    if scene is None or scene.kind != "rampa" or scene.size <= 0:
+        return False
+    return env.data.xpos[list(env.legs.wheel_body), 0].mean() >= RAMP_START
 
 
 def topple(env):

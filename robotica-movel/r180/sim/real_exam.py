@@ -1,7 +1,7 @@
 """Compara controles no robô com defeitos de sim/real_env.py, sempre com os mesmos robôs.
 
 python -m sim.real_exam 1005400 40 "imu giro+soma 0.03 0.003 0.06" corpo_imu_pernas_1   # primeiro robô, quantos, quem
-python -m sim.real_exam prova     # a prova final, em robôs nunca usados; grava politicas/prova_real.json
+python -m sim.real_exam prova     # a prova final, em robôs nunca usados; grava politicas/prova_memoria.json
 
 O critério da prova é o de sim/imu_exam.py, agora contra cada clássico, e as três sementes precisam passar.
 """
@@ -12,19 +12,20 @@ from concurrent.futures import ProcessPoolExecutor
 
 import numpy as np
 
-from .body_bench import controller, episode
+from .body_bench import IMU, controller, episode
 from .body_env import draw_body, draw_plan
 from .imu_exam import SCENES, compare, toughest
 from .memory_net import world_for
 from .rl_train import FOLDER
 
 PART = 10
-FINAL = 9_000_000
-FINALISTS = {  # os ajustes dos clássicos e a candidata, a semente 1, saíram da validação
+FINAL = 9_100_000  # a prova anterior, das redes corpo_imu_mestre_ppo_*, gastou os robôs de 9.000.000
+FINALISTS = {  # os ajustes dos clássicos e a candidata, a semente 0, saíram da validação
     "imu giro+soma 0.03 0.0035 0.03": "LQR", "imu mpc+soma 0.025 0.005 0.06": "MPC preciso",
     "imu mpc+soma 0.04 0.005 0.03": "MPC seguro", "imu pid 36 1.2 4 6": "PID",
-    **{f"corpo_imu_mestre_ppo_{seed}": f"rede {seed}" for seed in range(3)}}
-DOUBTFUL = "rampa", "degrau", "lateral", "50% além"  # sem vantagem clara na validação: mais robôs
+    "imu nmpc+estima": "NMPC",
+    **{f"corpo_imu_memoria_ladeira_ppo_{seed}": f"rede {seed}" for seed in range(3)}}
+DOUBTFUL = "rampa", "lombada", "degrau", "lateral", "50% além"  # sem vantagem clara na validação: mais robôs
 
 
 def run(job):
@@ -61,7 +62,7 @@ def report(results, rival):
         print(f"{name:36} {sum(fell for runs in scenes.values() for fell, _ in runs)} quedas no total")
 
 
-def final(first=FINAL, many=1800, few=600, path=FOLDER / "prova_real.json"):
+def final(first=FINAL, many=1800, few=600, path=FOLDER / "prova_memoria.json"):
     """Grava depois de cada cena, para uma interrupção não perder a prova."""
     results = {name: {} for name in FINALISTS}
     for scene in SCENES:
@@ -70,7 +71,7 @@ def final(first=FINAL, many=1800, few=600, path=FOLDER / "prova_real.json"):
             results[name] |= part[name]
         path.write_text(json.dumps(results))
         print("pronta:", scene, flush=True)
-    for rival in list(FINALISTS)[:4]:
+    for rival in (name for name in FINALISTS if name.startswith(IMU)):
         print(f"\n=== contra {FINALISTS[rival]}")
         report(results, rival)
 

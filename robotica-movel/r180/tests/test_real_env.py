@@ -1,5 +1,6 @@
 import unittest
 from dataclasses import replace
+from unittest.mock import patch
 
 import mujoco as mj
 import numpy as np
@@ -10,7 +11,7 @@ from sim.body_terrain import HARDEST, crossing
 from sim.drive import MOTOR
 from sim.imu_exam import toughest
 from sim.imu_gaps import COUNT
-from sim.imu_teacher import Teacher
+from sim.imu_teacher import Teacher, TrueState
 from sim.pilotar import PARK, Drive, Pilot, drive_world
 from sim.placa import silence
 from sim.real_env import (
@@ -28,6 +29,7 @@ from sim.real_ppo import RealSafeEnv
 from sim.real_train import (
     DIFFERENT,
     EARLY,
+    EASY,
     RANGE,
     KnowingLQR,
     RealTeacher,
@@ -35,6 +37,7 @@ from sim.real_train import (
     dropping,
     holding,
     speeding,
+    uphill,
     varied,
 )
 from sim.sensor_bench import radius
@@ -145,6 +148,40 @@ class RealTest(unittest.TestCase):
         weight = env.model.body_mass.sum() * 9.81 * np.sin(np.radians(abs(env.scene.size)))
         self.assertAlmostEqual(abs(torque), weight * radius / 2)
 
+    def test_teacher_expects_no_motion_from_the_torque_that_only_holds_the_robot(self):
+        """Regressão: a previsão ignorava a rampa, via uma velocidade falsa e o robô subia atrasado."""
+        env = RealTerrainEnv()
+        env.reset(seed=1, options=toughest(1, 1.0, "rampa"))
+        env.data.xpos[list(env.legs.wheel_body), 0] = 0.8
+        env.robot = replace(env.robot, delay=5)
+        balance, seen = KnowingLQR(env), TrueState(env)
+        torque, tilt = holding(env)
+        balance.state = lambda *_: np.array([0.0, 0.0, 0.0, 0.0])
+        env.queue = [np.full(2, torque / env.robot.motor)] * 5
+        env.data.qvel[:2], env.speed = 0, 0
+        with patch("sim.imu_teacher.lean", lambda _: tilt):
+            state = balance.now(seen)
+        np.testing.assert_allclose(state, [0, 0, tilt, 0], atol=1e-9)
+
+    def test_teacher_corrects_less_of_the_position_only_when_going_up(self):
+        """Regressão: subindo a rampa, corrigir a posição com toda a força tombava o robô."""
+        env = RealTerrainEnv()
+        env.reset(seed=1, options=toughest(1, 1.0, "rampa"))
+        balance = KnowingLQR(env)
+
+        def asked(error):
+            balance.now = lambda _: np.array([error, 0.0, 0.0, 0.0])
+            return balance.common(env)
+
+        for size, x, answer in ((-15, 0.8, False), (15, 0.1, False), (15, 0.8, True)):
+            env.scene = replace(env.scene, size=size)
+            env.data.xpos[list(env.legs.wheel_body), 0] = x
+            self.assertEqual(uphill(env), answer)
+        eased = asked(0.01)
+        with patch("sim.real_train.uphill", lambda _: False):
+            self.assertAlmostEqual(eased, asked(0.01 * EASY))
+            self.assertNotAlmostEqual(eased, asked(0.01))
+
     def test_teacher_brakes_before_the_robot_has_to_stop(self):
         """Regressão: o professor só freava depois de o pedido mudar, passava do ponto, e a rede aprendia isso."""
         env = start()
@@ -197,6 +234,14 @@ class RealTest(unittest.TestCase):
         env.step(np.array([0.3, 0, 0, 0]))
         teacher(env)
         self.assertAlmostEqual(teacher.planner.sent[-1], 0.3 * LIMIT)
+
+    def test_teacher_hears_part_of_the_measured_speed(self):
+        """Regressão: só com a velocidade real, o professor parava mais longe do alvo que o MPC nos robôs atrasados."""
+        env = start(Defects(delay=0))
+        balance, seen = KnowingLQR(env), TrueState(env)
+        before = balance.now(seen)[1]
+        env.speed += 0.1
+        self.assertAlmostEqual(balance.now(seen)[1] - before, 0.1 * KnowingLQR.heard)
 
     def test_teacher_is_softer_when_the_robot_answers_late(self):
         def gain(delay):

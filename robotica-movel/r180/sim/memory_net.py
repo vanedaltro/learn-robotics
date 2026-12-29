@@ -13,7 +13,7 @@ from .real_env import RealEnv, RealTerrainEnv, real_world
 from .rl_train import FOLDER
 
 BASE, SIZE, EVERY = 296, 64, 4  # entradas da rede, tamanho do resumo e decisões de 8 ms entre duas atualizações
-NAMES = re.compile(r"corpo_imu_memoria(?:_quieta|_freio|_beirada|_subida)?(?:_ppo)?_(\d)")
+NAMES = re.compile(r"corpo_imu_memoria(?:_quieta|_freio|_beirada|_subida|_velocidade|_ladeira)?(?:_ppo)?_(\d)")
 
 
 def sigmoid(x):
