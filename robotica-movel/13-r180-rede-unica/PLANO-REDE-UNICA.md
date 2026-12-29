@@ -8,7 +8,9 @@ Os caminhos `sim/` e os arquivos `.json` citados aqui ficam em [`robotica-movel/
 
 ## 1 · Onde estamos
 
-**A meta ainda não foi cumprida. Falta um item de catorze, e ele é pequeno.** A melhor rede é `../r180/politicas/corpo_imu_pernas_1.zip`, do [caderno 26](26-segurar-as-pernas.ipynb).
+**A meta foi cumprida na simulação do robô realista, em 29/12/2026.** A rede `../r180/politicas/corpo_imu_memoria_ladeira_ppo_0.zip` passou na prova final contra o LQR, os dois MPC, o NMPC e o PID, e as outras duas sementes também. Nenhum deles ganha dela com clareza em nenhuma das sete cenas, nem em quedas nem em posição. As tabelas estão na seção 5, em "Etapa 5 · Prova final". **Nada foi testado no robô de verdade**, e esta rede ainda não roda na placa.
+
+**No robô simples, sem os defeitos do motor**, a melhor rede é `../r180/politicas/corpo_imu_pernas_1.zip`, do [caderno 26](26-segurar-as-pernas.ipynb). Ali falta um item de catorze, e ele é pequeno.
 
 | Contra o LQR ajustado | Quedas | Posição |
 |---|---|---|
@@ -18,7 +20,7 @@ Os caminhos `sim/` e os arquivos `.json` citados aqui ficam em [`robotica-movel/
 
 O MPC é mais preciso que ela em algumas cenas, mas cai mais em todas.
 
-**No robô realista**, com atrito, bateria, atraso e motores desiguais, a melhor rede é `../r180/politicas/corpo_imu_mestre_ppo_1.zip`. **Na prova final, ela passou só contra o PID.** Contra o LQR, é mais precisa nas sete cenas e cai menos em meia rampa, lateral e plano, mas **cai mais no degrau**: 112 contra 85, em 1.800 robôs. As tabelas estão na seção 5, em "Etapa 5 · Prova final". Depois da prova, um treino com mais degraus tirou essa desvantagem, mas piorou a lombada ("Mais degraus e rampas grandes no treino"). **A melhor até agora é a rede com memória da etapa 1o** (`corpo_imu_memoria_ladeira_ppo_0` a `_2`). Na validação, nas três sementes, ela não perde com clareza de nenhum dos cinco clássicos em nenhuma cena, e cai menos e para mais perto que todos no conjunto. **Falta confirmar isso na prova final**, que já está escrita na etapa 5 e ainda não rodou.
+**Como a rede do robô realista chegou lá.** A primeira candidata, `corpo_imu_mestre_ppo_1`, passou só contra o PID na primeira prova final: caía mais que o LQR no degrau. Depois dela vieram uma memória do ensaio inteiro e uma sequência de correções no professor, uma para cada derrota que a validação mostrava ("Etapa 1j" a "Etapa 1o").
 
 ### O PPO fez só uma parte do trabalho
 
@@ -788,7 +790,7 @@ A escolha foi feita nesses mesmos robôs.
 
 O que esta validação **não** prova:
 
-- **Que passou por causa da correção.** Nestes robôs, a rede da etapa 1n também não tem derrota clara, embora tenha tido uma na validação anterior. O critério varia com o sorteio, e é por isso que falta a prova final, com mais robôs.
+- **Que passou por causa da correção.** Nestes robôs, a rede da etapa 1n também não tem derrota clara, embora tenha tido uma na validação anterior. O critério varia com o sorteio, e é por isso que a prova final usa mais robôs.
 - **Que ela vence em cada cena.** Na lombada e nos 50% além, ela empata com o LQR em quedas. Nos 50% além, empata com o MPC preciso em posição (+0,9, −0,5 e +0,5 mm).
 
 A correção custou precisão: contra a etapa 1n, a rede para 1,2 mm mais longe, e na rampa de 2 a 5 mm. As quedas somadas foram de 429 para 398 (p = 0,03 juntando as sementes, que usam os mesmos robôs; em cada uma, a diferença não é clara).
@@ -820,7 +822,7 @@ Um teste por vez, em três sementes, partindo das redes da etapa 3. São **hipó
 | 1l | **testada, passa contra o NMPC, mas perde do MPC preciso nos 50% além e, com mais robôs, do LQR na lombada (tabelas acima)**: NMPC no torque do professor em volta da beirada | a perda no degrau estava no torque, já na imitação |
 | 1m | **testada, resolve a lombada em duas das três sementes, mas não a posição nos 50% além (tabelas acima)**: subida da lombada repetida na aula | a cópia falhava em 10 cm do percurso, 2,6% dos exemplos |
 | 1n | **testada, passa contra quatro dos cinco, mas perde do MPC seguro na rampa (texto acima)**: 15% da velocidade do professor vem dos sensores | a rede não conseguia prever a parte do torque que depende da velocidade real |
-| 1o | **testada, passa contra os cinco na validação (tabelas acima); falta a prova final**: professor que conhece a rampa na previsão e corrige menos a posição na subida | o professor já perdia do MPC seguro ali |
+| 1o | **testada, passa contra os cinco na validação (tabelas acima) e na prova final (etapa 5)**: professor que conhece a rampa na previsão e corrige menos a posição na subida | o professor já perdia do MPC seguro ali |
 | 2 | começar parte dos ensaios 0,5 a 1 s antes de uma queda gravada | quedas são raras, e o PPO vê poucas por atualização |
 | 3 | um limite de quedas separado da nota, em vez de um preço fixo | com um preço só, a rede troca quedas por milímetros |
 | 4 | centenas de robôs ao mesmo tempo, em GPU | hoje são 24, e a nota varia muito com o sorteio |
@@ -908,7 +910,39 @@ Os resultados de cada robô estão em `../r180/politicas/prova_real.json`.
 - Robôs de 9.100.000 a 9.101.799: 1.800 em rampa, lombada, degrau, lateral e 50% além, e 600 em meia rampa e plano.
 - O mesmo critério: nas três sementes, nenhuma diferença a favor de um rival em nenhuma cena, e pelo menos uma a favor da rede.
 
-**Ainda não rodou.** Ela só pode ser usada uma vez.
+**Resultado, em 29/12/2026: a rede passou contra os cinco, nas três sementes.** Quedas por cena:
+
+| Cena | Robôs | LQR | MPC preciso | MPC seguro | NMPC | PID | **Rede 0** | Rede 1 | Rede 2 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| rampa | 1.800 | 47 | 101 | 45 | 88 | 363 | **27** | 44 | 36 |
+| lombada | 1.800 | 188 | 257 | 228 | 373 | 561 | **159** | 154 | 180 |
+| degrau | 1.800 | 89 | 98 | 97 | 73 | 383 | **59** | 63 | 53 |
+| meia rampa | 600 | 52 | 67 | 63 | 81 | 268 | **3** | 4 | 3 |
+| lateral | 1.800 | 97 | 102 | 90 | 100 | 274 | **82** | 89 | 71 |
+| plano | 600 | 1 | 7 | 0 | 13 | 90 | **0** | 0 | 0 |
+| 50% além | 1.800 | 420 | 766 | 477 | 891 | 1.272 | **353** | 367 | 369 |
+| **soma** | 10.200 | 894 | 1.398 | 1.000 | 1.619 | 3.211 | **683** | 721 | 712 |
+| erro médio de posição, mm | | 40,1 | 30,5 | 39,5 | 30,1 | 55,1 | **24,4** | 25,0 | 25,9 |
+
+Com o mesmo peso para cada cena, seriam em 700 ensaios: LQR 56, MPC preciso 86, MPC seguro 63, NMPC 100, PID 218 e redes 38, 41 e 40.
+
+São 14 comparações com cada rival: quedas e posição em sete cenas. A candidata, a semente 0, **não perde nenhuma**. Ela empata nestas e ganha com clareza nas outras:
+
+| Contra | Empates da semente 0 |
+|---|---|
+| LQR | quedas no plano |
+| MPC preciso | posição nos 50% além (−1,0 ± 1,2 mm) |
+| MPC seguro | quedas no lateral e no plano |
+| NMPC | quedas no degrau |
+| PID | nenhum |
+
+As sementes 1 e 2 têm mais empates: contra o LQR, a 1 empata em quedas na rampa e no lateral, e a 2 na rampa e na lombada.
+
+- **O que isto prova:** na simulação, com robôs que ninguém tinha usado, a rede não perde com clareza de nenhum dos cinco, e no conjunto cai menos e para mais perto que cada um.
+- **O que não prova:** nada sobre o robô de verdade. O motor, o atrito e os atrasos do simulador são estimativas, e o robô ainda não foi montado.
+- **"Só PPO" seria enganoso:** quase tudo veio da imitação de um professor que conhece cada robô sorteado. O PPO ajustou o final.
+
+Os resultados de cada robô estão em `../r180/politicas/prova_memoria.json`.
 
 ### Etapa 6 · O robô de verdade
 
@@ -1008,7 +1042,7 @@ Para repetir: `python -m sim.quantize` mostra o erro das ações em segundos. Co
 
 | Uso | Gastas | Próxima livre |
 |---|---|---|
-| Prova final | 2.000.000 a 8.000.000, uma por milhão, e 9.000.000 a 9.001.799 | **9.100.000**, porque a partir de 10.000.000 são robôs de treino |
+| Prova final | 2.000.000 a 8.000.000, uma por milhão, 9.000.000 a 9.001.799 e 9.100.000 a 9.101.799 | **9.200.000**, porque a partir de 10.000.000 são robôs de treino |
 | Validação | 1.000.000 a 1.005.679, 1.006.000 a 1.006.059 e 1.009.000 a 1.009.059 para escolher o PPO da âncora, 1.007.000 a 1.007.099, 1.008.000 a 1.008.139, 1.010.000 a 1.010.099, 1.011.000 a 1.011.059, 1.012.000 a 1.012.099, 1.013.000 a 1.013.099, 1.014.000 a 1.014.099, 1.015.000 a 1.015.099, 1.016.000 a 1.017.599, 1.018.000 a 1.018.719, 1.019.000 a 1.019.599, 1.020.000 a 1.020.599, 1.021.000 a 1.021.599, 1.022.000 a 1.022.599, 1.023.000 a 1.023.599 e 1.024.000 a 1.024.599 | **1.025.000** |
 | Treino, em blocos de 10 milhões | blocos até 152 e de 160 a 194 | **bloco 195** |
 
