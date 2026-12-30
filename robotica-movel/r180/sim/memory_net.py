@@ -13,6 +13,7 @@ from .real_env import RealEnv, RealTerrainEnv, real_world
 from .rl_train import FOLDER
 
 BASE, SIZE, EVERY = 296, 64, 4  # entradas da rede, tamanho do resumo e decisões de 8 ms entre duas atualizações
+LATE = 2  # na placa a conta é dividida, e o resumo aparece duas decisões depois da leitura (firmware, memoria.c)
 NAMES = re.compile(r"corpo_imu_memoria(?:_quieta|_freio|_beirada|_subida|_velocidade|_ladeira)?(?:_ppo)?_(\d)")
 
 
@@ -23,6 +24,8 @@ def sigmoid(x):
 class Memory:
     """A GRU do PyTorch em NumPy: carregar o PyTorch para um passo só custaria mais que a conta."""
 
+    late = 0  # decisões entre a leitura e o resumo que sai dela
+
     def __init__(self, path):
         w = np.load(path)
         self.enter, self.enter_bias = w["put.0.weight"], w["put.0.bias"]
@@ -32,6 +35,7 @@ class Memory:
 
     def reset(self):
         self.state, self.count = np.zeros(SIZE, np.float32), 0
+        self.coming = self.state
 
     def _enter(self, observation):
         x = self.enter @ observation + self.enter_bias
@@ -45,7 +49,9 @@ class Memory:
         if self.count % EVERY == 0:
             new, old = self._gates(self._enter(observation))
             forget, keep = sigmoid(new[0] + old[0]), sigmoid(new[1] + old[1])
-            self.state = (1 - keep) * np.tanh(new[2] + forget * old[2]) + keep * self.state
+            self.coming = (1 - keep) * np.tanh(new[2] + forget * old[2]) + keep * self.state
+        if self.count == 0 or self.count % EVERY == self.late:  # a primeira do ensaio não atrasa
+            self.state = self.coming
         self.count += 1
         return self.state
 

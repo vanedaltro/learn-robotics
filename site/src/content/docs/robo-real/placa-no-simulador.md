@@ -38,7 +38,7 @@ Tudo vai na moldura do [capítulo anterior](/robo-real/mensagem-inteira/): dois 
 
 **Cabe no tempo?** A mensagem de passo leva 152 bytes de conteúdo e 6 de moldura. A de saída, 64 e 6. São 228 bytes por ciclo, ou 2.280 bits, já com os bits de início e fim de cada byte. A 921.600 bits por segundo, dá **2,5 ms**. Some a conta da rede do R180, 4,0 ms em média, e já são 6,5 de um ciclo de 8. O cabo gasta mais da metade do que gasta a rede neural.
 
-A conta à mão é otimista. O cronômetro, em 8.000 decisões:
+A conta à mão é otimista. O cronômetro, em 8.000 decisões com a primeira versão do programa:
 
 | Rede do R180, pela USB | Conta à mão | Medido |
 | --- | --- | --- |
@@ -47,6 +47,8 @@ A conta à mão é otimista. O cronômetro, em 8.000 decisões:
 | a quarta, em que a memória também anda | 7,9 ms | **8,9 ms** |
 
 Uns 0,8 a 1 ms somem na USB e no sistema operacional. E olhe a última linha: a média cabe nos 8 ms, e **uma em cada quatro decisões não cabe**. Quem só olha a média não vê.
+
+O conserto foi [fatiar a conta da memória](/robo-real/esp32/#conta-pesada-não-precisa-rodar-todo-ciclo) entre as quatro decisões. A média continuou igual, 7,4 ms, e as decisões acima de 8 ms caíram de 25% para 1,4%.
 
 Aqui o robô não sente, porque o simulador espera, como você vai ver já já. No robô de verdade esse cabo não existe: a placa lê os sensores direto.
 
@@ -219,10 +221,10 @@ Pela USB, com um ESP32 WROOM-32:
 | --- | --- | --- | --- |
 | LQR ou PID | 0,07 ms | | 4 ms |
 | MPC | 0,7 ms | 2,6 ms | 4 ms |
-| MPC não linear | 1,6 ms | **4,1 ms** | 4 ms |
-| rede com memória | 4,0 ms | 6,3 ms | 8 ms |
+| MPC não linear | 1,5 ms | 2,3 ms | 4 ms |
+| rede com memória | 4,1 ms | 4,7 ms | 8 ms |
 
-O MPC não linear estoura o prazo por um fio, de vez em quando. O robô simulado nem piscou, porque o simulador esperou. É a tabela que denuncia.
+Antes de fatiar a memória, o MPC não linear chegava a **4,1 ms** e estourava o prazo por um fio. O robô simulado nem piscou, porque o simulador esperou. Foi a tabela que denunciou.
 
 E o Wi-Fi? Com a rede daquela época, a espera foi de 19 ms em média, com um pior caso de **181**. Volte ao programa: com 30 já se cai. No robô real isso não importa, desde que a conta fique **dentro** da placa e o Wi-Fi leve só os pedidos de quem pilota.
 
@@ -286,7 +288,7 @@ Então o número do passo é frescura? Aqui, sim. Na placa do R180, não: ela so
 2. Não dá para saber só com isso. Olhe o tempo medido de cada resposta
 3. Devolve a resposta guardada, sem pensar de novo
 4. Responde com erro: um passo se perdeu, e a memória dela ficaria torta
-5. Não dá para dizer. No R180, uma em cada quatro passa de 8 e a média esconde
+5. Não dá para dizer. Na primeira versão do R180, uma em cada quatro passava de 8, e a média escondia
 6. Porque o robô real não tem isso, e o teste esconderia erros da estimativa
 
 </details>

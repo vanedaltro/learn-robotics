@@ -11,7 +11,7 @@ from stable_baselines3.common.vec_env import DummyVecEnv
 from sim import memory_train
 from sim.body_terrain import crossing, draw_terrain
 from sim.imu_lateral import LEGS, MORE_RAMPS, rehearse
-from sim.memory_net import BASE, EVERY, SIZE, Memory, MemoryEnv, MemoryTerrainEnv, world_for
+from sim.memory_net import BASE, EVERY, LATE, SIZE, Memory, MemoryEnv, MemoryTerrainEnv, world_for
 from sim.memory_train import (
     CLIMB_TIMES,
     NAME,
@@ -48,6 +48,18 @@ class MemoryNetTest(unittest.TestCase):
             right, _ = self.learner.mem(self.learner.put(torch.from_numpy(seen[None, ::EVERY])))
         np.testing.assert_allclose(found[::EVERY], right[0].numpy(), atol=1e-5)
         np.testing.assert_array_equal(found[4:8], np.repeat(found[4:5], 4, axis=0))
+
+    def test_split_memory_gives_the_same_summaries_later(self):
+        """Na placa a conta é dividida: os mesmos resumos, LATE decisões depois. O primeiro do ensaio sai na hora."""
+        seen = np.random.default_rng(0).normal(0, 1, (40, BASE)).astype(np.float32)
+        whole, split = Memory(self.gru), Memory(self.gru)
+        split.late = LATE
+        for _ in range(2):  # o segundo ensaio não pode herdar nada do primeiro
+            right, found = np.array([whole(row) for row in seen]), np.array([split(row) for row in seen])
+            np.testing.assert_array_equal(found[:EVERY + LATE], np.repeat(right[:1], EVERY + LATE, axis=0))
+            np.testing.assert_array_equal(found[EVERY + LATE:], right[EVERY:-LATE])
+            whole.reset()
+            split.reset()
 
     def test_environment_only_adds_the_summary_and_forgets_between_trials(self):
         env, plain = MemoryEnv(self.gru), RealEnv()

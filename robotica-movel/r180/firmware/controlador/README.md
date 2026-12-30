@@ -34,7 +34,7 @@ Comece por `sessao.c`: ele mostra o ciclo inteiro em poucas linhas.
 1. **`controle_sente`**, duas vezes, uma a cada 4 ms. Soma o acelerômetro e corrige com as rodas. A roda que patina é ignorada por um tempo.
 2. **`controle_pede`**. Recebe onde o robô deve estar, acumula o erro e guarda a leitura no histórico.
 3. **`controle_entrada`**. Monta os 296 números: três leituras inteiras, o erro acumulado, 256 ms de passado fino, 0,96 s de passado grosso e os próximos 120 ms do pedido.
-4. **`memoria_anda`**. Uma vez a cada quatro decisões, ou 32 ms, mistura o que ela lembra com essas entradas. O resumo, de 64 números, entra na rede junto com as 296.
+4. **`memoria_anda`**. A cada quatro decisões, ou 32 ms, mistura o que ela lembra com essas entradas. A conta é dividida: metade da primeira camada, a outra metade, a mistura e o preparo da volta seguinte. Assim nenhuma decisão fica lenta, e o resumo novo sai 16 ms depois da leitura. O resumo, de 64 números, entra na rede junto com as 296.
 5. **`rede_inteira`**. Escolhe quatro ações de -1 a 1: torque comum, giro, pernas juntas e pernas opostas.
 6. **`controle_atua`**, duas vezes. Transforma as ações em torque e em ângulo dos servos, com os limites de torque e de velocidade.
 
@@ -68,7 +68,7 @@ Se mudar `sdkconfig.defaults`, apague o `sdkconfig.esp32dev`, que o PlatformIO g
 
 ## Os clássicos
 
-`sessao.c` troca o passo 5 por uma chamada de `classicos.c`. O resto é igual, e a memória também anda: assim a rede assume no meio do ensaio já conhecendo o robô. Isso custa 1,8 ms a cada 32 ms, também com um clássico no comando.
+`sessao.c` troca o passo 5 por uma chamada de `classicos.c`. O resto é igual, e a memória também anda: assim a rede assume no meio do ensaio já conhecendo o robô. Isso custa cerca de 0,5 ms por decisão, também com um clássico no comando.
 
 - **LQR:** quatro ganhos, sobre posição, velocidade, inclinação e giro, que mudam com o comprimento da perna. Soma um termo do erro acumulado.
 - **PID:** a posição pede velocidade, a velocidade pede inclinação e a inclinação pede torque. O laço de velocidade anda a cada 20 ms.

@@ -228,7 +228,7 @@ Uma vez o PPO piorou tudo, e a culpa era minha: o ambiente de treino tinha copia
 
 A memória parte do princípio de que o robô é o mesmo até o fim. Se a bateria cai no meio, ela demora a notar. Ela também começa cada ensaio sem saber nada: nos primeiros instantes, vale o que a rede faria sem ela.
 
-E parado não se aprende. Se o robô não se mexe, $u$ e a resposta são quase zero, e não há pista de $k$. Por fim, a memória custa conta no chip: 1,9 ms a mais em uma a cada quatro decisões, como você vai ver no [ESP32](/robo-real/esp32/).
+E parado não se aprende. Se o robô não se mexe, $u$ e a resposta são quase zero, e não há pista de $k$. Por fim, a memória custa conta no chip: 1,9 ms a cada quatro decisões. No [ESP32](/robo-real/esp32/), essa conta foi fatiada entre as quatro.
 
 ## Mude e preveja
 
