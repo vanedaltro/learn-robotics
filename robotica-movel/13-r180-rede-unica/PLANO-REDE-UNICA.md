@@ -1062,6 +1062,7 @@ Medido na placa, pela USB, no comando do robô simulado:
 | NMPC no comando, com a memória ouvindo | 1,6 ms | 4,1 ms |
 
 - **Cabe nos 8 ms, com folga menor.** A rede anterior levava 3,0 ms em média e 3,5 no pior caso. O treino sorteia o atraso, mas não esta variação de uma decisão para outra.
+- **Com a USB no meio, uma em cada quatro não cabe.** A ida e volta leva 7,3 ms em média, 6,8 nas decisões comuns e 8,9 nas que atualizam a memória (8.000 decisões). O simulador espera. No robô as mensagens somem, e fica a conta.
 - **O NMPC passa um pouco do passo dele.** Ele decide a cada 4 ms, e o pior caso, uma vez a cada 32 ms, chega a 4,1. No simulador isso não atrapalha, porque ele espera. No robô, a conta da memória precisará ser dividida entre as decisões.
 - **A placa responde como o C no computador:** a maior diferença na ação foi de 0,004, em 2.332 decisões.
 - **Sobram 47 kB de RAM** com tudo ligado. A primeira tentativa nem ligava: os pesos ocupam 199 kB, e o Wi-Fi não achava memória. Os da GRU foram para a sobra da memória de instruções, e o Wi-Fi ficou com menos reservatórios. **Falta testar a conversa por Wi-Fi com esse ajuste.**
