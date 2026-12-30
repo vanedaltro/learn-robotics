@@ -147,7 +147,7 @@ São 134 termos. Para achar um deles, use a busca do navegador, com Ctrl+F ou �
 | **Mecanum** | roda com rolinhos inclinados que deixa o robô andar de lado | [3.6](/robos-moveis/mecanum/) |
 | **Mínimos quadrados** | achar o ajuste com a menor soma dos erros ao quadrado | [1.13](/matematica/minimos-quadrados/) |
 | **MJCF** | o arquivo XML que descreve um robô para o MuJoCo | [7.1](/robo-real/mujoco/) |
-| **Modelo de mundo** | rede que aprende a prever o que acontece, para o robô treinar dentro dela | [8.18](/rl/modelos-de-mundo/) |
+| **Modelo de mundo** | rede que aprende a prever o que acontece, para o robô treinar dentro dela | [8.20](/rl/modelos-de-mundo/) |
 | **MoveIt** | programa do ROS que planeja o movimento de braços sem bater em nada | [11.11](/visao/moveit/) |
 | **MPC** | planeja alguns passos à frente, executa o primeiro e planeja de novo | [5.13](/controle/mpc/) |
 | **MuJoCo** | o simulador de física deste livro | [7.1](/robo-real/mujoco/) |
@@ -202,7 +202,7 @@ São 134 termos. Para achar um deles, use a busca do navegador, com Ctrl+F ou �
 | **Referencial** | de onde se mede: do mundo, do robô ou da câmera | [3.1](/robos-moveis/referenciais-no-plano/) |
 | **RK4** | método que calcula quatro inclinações por passo e erra muito menos que Euler | [2.8](/fisica/simulacao-numerica/) |
 | **RL** | aprendizagem por reforço: aprender por tentativa, erro e nota | [8.1](/rl/do-controle-ao-aprendizado/) |
-| **RL offline** | aprender só com dados já gravados | [8.17](/rl/offline/) |
+| **RL offline** | aprender só com dados já gravados | [8.19](/rl/offline/) |
 | **ROS 2** | conjunto de programas e regras para as partes do robô conversarem | [9.1](/robo-real/ros2-e-gazebo/) |
 
 ## S

@@ -390,34 +390,7 @@ Também tentei o PPO partindo dessas redes. Uma das três sementes perdeu só 4 
 
 ## E no robô de verdade?
 
-A história continuou nos cadernos 24 a 27 do projeto, com degrau, meia rampa e empurrão mais forte. A melhor rede de lá ganha do LQR na lombada, no degrau e na meia rampa, empata em quedas no resto e perde na posição em rampa por 0,6 mm. Faltou um item de catorze.
-
-Só que 0,6 mm não é o problema. Peguei essa rede e o LQR, sem treinar de novo, e pus **um defeito por vez** no robô simulado. São 100 robôs por casa:
-
-| Quedas em 100 | LQR, plano | Rede, plano | LQR, rampa 15° | Rede, rampa 15° |
-| --- | --- | --- | --- | --- |
-| como no treino | 0 | 0 | 10 | 10 |
-| atraso de 28 ms | 47 | 32 | 74 | 81 |
-| atrito seco de 2 mN·m por roda | 0 | 0 | 42 | 19 |
-| motor recebe tensão, e ninguém compensa | **100** | **83** | **100** | **98** |
-
-A última linha assusta e tem explicação. O treino supõe que você pede torque e recebe torque. O motor real recebe **tensão**, e perde força quando a roda gira. É a [força contraeletromotriz](/fisica/eletricidade-e-motor/). O remédio é uma conta no firmware, que soma de volta o que o giro tira. Com ela, a rede e o LQR voltam ao nível do treino.
-
-E a linha do atrito está otimista. O simulador, no ajuste padrão, deixava a roda girar devagar mesmo com torque menor que o atrito. Corrigi isso, e o simulador agora sorteia atrito seco, bateria fraca, atraso e rodas desiguais no mesmo robô (`sim/real_env.py`). Os tamanhos ainda são palpites: nada foi medido no R180.
-
-### Quem desliga os motores?
-
-Não a rede. Ela sempre tem uma resposta, até para um sensor quebrado. Por isso o programa do ESP32 confere cada leitura **antes** de mostrá-la ao controle, seja rede, LQR ou PID:
-
-| Motivo do corte | Quando |
-| --- | --- |
-| tombou | mais de 30° de inclinação ou de rolagem |
-| sensor | leitura impossível, roda que salta mais de 2 rad em 4 ms, ou IMU repetindo o mesmo número por 32 ms |
-| atraso | meio segundo sem mensagem, ou três decisões seguidas acima de 8 ms |
-
-De onde saiu o 30°? De olhar quem sobrevive. Em 320 travessias difíceis, 260 terminaram em pé, e nenhuma delas passou de 28,4°. Nesses ensaios, quem passou disso caiu.
-
-Com o robô no simulador e o controle na placa de verdade, travei a IMU de propósito: os motores desligaram em 40 ms. Repare no que ele **não** vê: um encoder parado, porque segurar o robô na rampa também é fazer força com a roda parada. E ele ainda não corta fio nenhum: falta ligar o pino da ponte H. O [9.14](/robo-real/microcontrolador/) mostra como se faz.
+Tudo aqui supôs um motor obediente: pediu 10 mN·m, chegaram 10 mN·m. O motor real recebe tensão, a bateria cai, o redutor resiste e a resposta atrasa. Quando pus esses defeitos no simulador, um por vez, um deles derrubou **100 robôs em 100**. É o assunto do [próximo capítulo](/rl/robo-realista/), junto com o programa que desliga os motores quando nada mais resolve.
 
 ## Onde isso falha
 
@@ -429,7 +402,7 @@ O ruído (0,10 m/s²) e o desvio (até 0,30 m/s²) do acelerômetro são suposi�
 2. O acelerômetro tem 0,2 m/s² de desvio. Depois de 3 s só somando, qual é o erro de velocidade?
 3. A previsão é 0,30 m/s, a roda diz 1,10 e a porta é de 0,10. O que o filtro faz?
 4. Por que o professor privilegiado não pode ir para o robô real?
-5. A IMU trava e repete o mesmo número. Quem deve perceber, a rede ou o programa em volta dela?
+5. Com 50 robôs, a rede perde 6 e o LQR perde 3. Dá para dizer que ela é pior?
 
 <details>
 <summary>Respostas do treino</summary>
@@ -438,7 +411,7 @@ O ruído (0,10 m/s²) e o desvio (até 0,30 m/s²) do acelerômetro são suposi�
 2. $0{,}2\times3=0{,}6$ m/s
 3. Ignora a roda e fica com a previsão. Se a briga passar de 0,3 s, volta a ouvi-la
 4. Porque ele precisa saber a massa, o atraso e a força do motor daquele robô, e ninguém entrega isso
-5. O programa em volta. Para a rede, um número parado é só mais uma entrada
+5. Não. Com 300 robôs, a mesma comparação deu empate
 
 </details>
 
@@ -489,4 +462,4 @@ Ela mede o sensor e dá o crédito à rede. Com a mesma placa, o empurrão de la
 
 </details>
 
-**Próximo:** [8.17 · RL offline: aprender com o que já está gravado](/rl/offline/)
+**Próximo:** [8.17 · R180 · O robô que não obedece](/rl/robo-realista/)

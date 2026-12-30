@@ -193,7 +193,7 @@ Comece pelo que espera, porque ele separa erro de conta de erro de relógio. Só
 4. Para cada falha, anote o maior erro, o tempo fora da tolerância e o maior atraso.
 5. Decida, antes de precisar, o que o robô faz quando o prazo estoura.
 
-Sobre o último item: "zerar o motor" é seguro para um carrinho e péssimo para um robô que se equilibra. Nele, cortar só é o certo quando não há mais o que salvar: o corpo passou de 30° ou o sensor morreu, como no [desligamento do R180](/rl/acelerometro-e-professor/#quem-desliga-os-motores). O plano de emergência depende do robô, e a parte prática está em [Controle em microcontrolador](/robo-real/microcontrolador/).
+Sobre o último item: "zerar o motor" é seguro para um carrinho e péssimo para um robô que se equilibra. Nele, cortar só é o certo quando não há mais o que salvar: o corpo passou de 30° ou o sensor morreu, como no [desligamento do R180](/rl/robo-realista/#quem-desliga-os-motores). O plano de emergência depende do robô, e a parte prática está em [Controle em microcontrolador](/robo-real/microcontrolador/).
 
 Sensor lento também pede cuidado: preveja o estado a cada ciclo e use cada medida nova **uma vez só**. Reaproveitar a mesma leitura cinco vezes faz o filtro acreditar cinco vezes mais nela.
 

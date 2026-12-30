@@ -1,5 +1,5 @@
 ---
-title: "8.17 · RL offline: aprender com o que já está gravado"
+title: "8.19 · RL offline: aprender com o que já está gravado"
 description: "Seu robô já gravou horas de trabalho, com acertos e tombos. Dá para tirar dali um controlador melhor sem ele cair de novo? Dá, se a rede não puder sonhar."
 ---
 
@@ -420,4 +420,4 @@ Simulador primeiro. Depois, no robô, a rede só **sugere** enquanto o controlad
 - Fujimoto e Gu, [A Minimalist Approach to Offline Reinforcement Learning](https://arxiv.org/abs/2106.06860), 2021. É o TD3+BC.
 - Kostrikov, Nair e Levine, [Offline Reinforcement Learning with Implicit Q-Learning](https://arxiv.org/abs/2110.06169), 2021. É o IQL.
 
-**Próximo:** [8.18 · Modelos de mundo: treinar sonhando](/rl/modelos-de-mundo/)
+**Próximo:** [8.20 · Modelos de mundo: treinar sonhando](/rl/modelos-de-mundo/)
