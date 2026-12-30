@@ -235,7 +235,7 @@ Uma soltura só é pouca prova. Mais tarde fiz 10.200 ensaios, com robôs, pisos
 | nos 10.200 ensaios | **1.000** | 1.398 | 1.619 |
 | só no degrau, 1.800 ensaios | 97 | 98 | **73** |
 
-Ele ganhou onde o robô despenca de uma beirada e perdeu no conjunto. E no ESP32 leva 1,5 ms em média e 2,3 no pior caso, para um ciclo de 4 ms.
+Ele ganhou onde o robô despenca de uma beirada e perdeu no conjunto. E no ESP32 leva 1,5 ms em média e 2,4 no pior caso, para um ciclo de 4 ms.
 
 ## Onde isso falha
 
