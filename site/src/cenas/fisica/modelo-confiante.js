@@ -19,7 +19,7 @@ export default function (p) {
   const ideal = carro(0.5, COR.turquesa, 'modelo'), real = carro(-0.45, COR.laranja, 'robô');
   let t;
   const zerar = () => { t = 0; };
-  const tau = p.faixa('Torque do motor', { min: 0.1, max: 1.5, passo: 0.05, valor: 0.4, unidade: 'N·m', aoMudar: zerar }), N = p.faixa('Normal na roda motriz', { min: 2, max: 15, passo: 0.5, valor: 5, unidade: 'N', aoMudar: zerar });
+  const tau = p.faixa('Torque do motor', { min: 0.1, max: 1.5, passo: 0.05, valor: 0.4, unidade: 'N·m', aoMudar: zerar }), N = p.faixa('Normal na roda motriz', { min: 2, max: 14.5, passo: 0.5, valor: 5, unidade: 'N', aoMudar: zerar });
   const lerF = p.leitura('Tração pedida e limite'), lerA = p.leitura('Aceleração: modelo e robô'), lerS = p.leitura('A roda');
   p.inicio(zerar);
   p.quadro((_, dt) => {

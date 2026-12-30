@@ -94,7 +94,7 @@ Com o cone de atrito redondo, o problema é um **programa cônico de segunda ord
 
 ## Resolvendo para o robô de verdade (o simulado)
 
-O código usa `equilibrio.py`, do [projeto anterior](/projetos/projeto-equilibrio/), e pede ao MuJoCo as matrizes prontas. Precisa de `cvxpy` instalado. A tarefa é uma aceleração do tronco, sem girar.
+O código usa `equilibrio.py`, do [projeto 10.3](/projetos/projeto-equilibrio/), e pede ao MuJoCo as matrizes prontas. Precisa de `cvxpy` instalado. A tarefa é uma aceleração do tronco, sem girar.
 
 ```python
 import cvxpy as cp
@@ -157,7 +157,7 @@ pedido x 0.5 z   0.0 -> tronco x 0.000 z  -0.00 m/s²; cada perna  39.22 N; chã
 
 Cada linha conta uma história:
 
-1. **Ficar parado.** O chão devolve os 98,1 N do robô, e cada perna faz os 39,2 N que calculamos no projeto anterior. Ninguém contou esses números ao otimizador.
+1. **Ficar parado.** O chão devolve os 98,1 N do robô, e cada perna faz os 39,2 N que calculamos no projeto 10.3. Ninguém contou esses números ao otimizador.
 2. **Subir a 1 m/s².** O tronco tem 8 kg, então faltam 8 N, e o chão passa a 106,1 N.
 3. **Descer a 20 m/s².** Impossível. O melhor que ele consegue é 12,26 m/s², com o chão em zero: os 98,1 N de peso acelerando os 8 kg do tronco. Mais que isso, só se o chão puxasse.
 4. **Andar para a frente sem inclinar.** Zero. Com o tronco em pé, sobre o eixo, qualquer empurrão das rodas o faria girar, e pedimos que não girasse. **Um robô desses precisa se inclinar para acelerar.** O otimizador descobriu sozinho.

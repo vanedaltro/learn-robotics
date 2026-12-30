@@ -94,6 +94,7 @@ DIRECOES = np.array([[0, 0], [1, 0], [0, 1], [-1, 0], [0, -1], [1, 1], [-1, 1], 
 OPOSTA = [0, 3, 4, 1, 2, 7, 8, 5, 6]
 PESOS = np.array([4 / 9] + [1 / 9] * 4 + [1 / 36] * 4)[:, None, None]
 TAU = 0.62
+EMPURRAO = 1.4e-5                      # o canal dá a volta; isto faz o papel da queda de pressão
 
 y, x = np.indices((NY, NX))
 cilindro = (x - 38)**2 + (y - 27)**2 <= 7**2
@@ -112,7 +113,7 @@ for passo in range(1600):
     u = np.tensordot(DIRECOES[:, 0], f, 1) / rho
     v = np.tensordot(DIRECOES[:, 1], f, 1) / rho
     eq = equilibrio(rho, u, v)
-    depois = f + (eq - f) / TAU + equilibrio(rho, u + 1.4e-5, v) - eq
+    depois = f + (eq - f) / TAU + equilibrio(rho, u + EMPURRAO, v) - eq
     depois[:, solido] = 0
     for i, (cx, cy) in enumerate(DIRECOES):
         f[i] = np.roll(depois[i], (cy, cx), (0, 1))          # anda uma casa

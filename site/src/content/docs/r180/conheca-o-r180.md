@@ -21,7 +21,7 @@ Os dois robôs seguem a seta laranja por um quadrado de 40 cm e mudam de altura 
 
 :::caution
 
-**Tudo o que você vai ver do R180 é simulação.** O robô existe em CAD e no simulador MuJoCo. As massas, o servo e o atrito são estimativas, e nada foi testado em hardware. Os números servem para aprender e comparar controles, não para prometer o que um robô montado vai fazer.
+**Tudo o que você vai ver do R180 é simulação.** O corpo existe em CAD e no simulador MuJoCo, e ainda não foi montado. As massas, o servo e o atrito são estimativas. O que já roda em hardware é o programa do controle: um ESP32 de verdade pilotando o robô simulado. Os números servem para aprender e comparar controles, não para prometer o que um robô montado vai fazer.
 
 :::
 
@@ -34,12 +34,18 @@ Pouca coisa, e cada peça vai virar um número na conta.
 | Massa total | 316 g, dos quais 293,32 g ficam acima do eixo | é o que cai |
 | Rodas | 30 mm de raio, 121 mm de uma à outra | andar e girar |
 | Centro de massa do corpo | 81,76 mm acima do eixo | quanto mais alto, mais devagar cai |
-| Motores das rodas | motorredutor de 6 V, redução 51,446 | limitado a 25 mN·m por roda no controle |
+| Motores das rodas | Pololu 5161, do formato N20: 6 V, redução 51,446 | limitado a 25 mN·m por roda no controle |
 | Encoders | 617,35 contagens por volta da roda | quanto a roda girou **em relação ao corpo** |
 | IMU no tronco | giroscópio e acelerômetro | inclinação e giro |
 | Servos do quadril | um por perna, tipo SG90 | dobrar as pernas |
 
 Um mN·m (milinewton-metro) é um milésimo de newton-metro. Para sentir o tamanho: 25 mN·m é segurar 85 g pendurados a 3 cm do eixo.
+
+:::note
+
+**De onde vem o limite de 25 mN·m?** De mim, e não do motor. Parado e com 6 V, este motor faz uns 84 mN·m, mas esquenta rápido. A Parte 7 inteira usa 25 por cautela. Mais tarde o projeto passou a aceitar picos de 35 mN·m, com 21 contínuos. As contas daqui continuam certas para 25.
+
+:::
 
 Desmonte e gire à vontade. Este é o CAD do projeto, não um desenho.
 
@@ -54,13 +60,15 @@ Metade dos bugs de robótica mora aqui, então vamos combinar agora e não mexer
 - **Rumo** (ψ), também chamado de yaw, é para onde o robô olha. Positivo: vira à esquerda.
 - **Torque** positivo faz a roda andar para a frente. O motor empurra a roda para um lado e o corpo para o outro.
 
-Tem uma pegadinha. No desenho o corpo parece reto com θ = 0, mas o centro de massa fica 1,96 mm atrás do eixo. O equilíbrio de verdade está em θ = +1,376°. Por isso vamos usar muito o ângulo
+Tem uma pegadinha. Com θ = 0 o corpo parece reto, mas no modelo do simulador o centro de massa fica 1,96 mm atrás do eixo. O equilíbrio está em θ = +1,376°. Por isso vamos usar muito o ângulo
 
 $$
 \varphi=\theta-1{,}376^\circ,
 $$
 
 que vale zero quando o peso está exatamente em cima do eixo.
+
+E o 1,376° é confiável? Nem um pouco. Ele vem de um modelo em que cada parte do corpo é uma caixa uniforme. Refazendo a conta com as peças do CAD, o centro de massa vai para 0,32 mm **à frente** do eixo, e o equilíbrio muda para −0,24°. Até o sinal trocou. O livro usa o das caixas, porque é o robô que está no simulador. No robô montado, esse ângulo [se mede](/fisica/rotacao-e-torque/).
 
 ## Contas de guardanapo
 
@@ -162,7 +170,7 @@ O modelo só é tão bom quanto as estimativas. Um milímetro de erro na posiç�
 <summary>Respostas do treino</summary>
 
 1. Para a frente.
-2. Não. O equilíbrio é θ = +1,376°.
+2. Não. No modelo do simulador, o equilíbrio é θ = +1,376°.
 3. Cerca de 3 mm.
 4. Ao corpo, e não ao chão.
 5. Não. Vieram do CAD, de estimativas e da simulação.

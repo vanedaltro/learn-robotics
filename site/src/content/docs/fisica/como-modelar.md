@@ -195,13 +195,13 @@ def ensaio(torque, normal, mu, m=1.5, r=0.1, I=0.005):
     aguenta = tracao <= mu * normal
     return aceleracao, tracao, aguenta
 
-for normal in [15.0, 5.0]:
+for normal in [12.0, 5.0]:
     a, tracao, aguenta = ensaio(0.4, normal, 0.5)
     print(f"normal {normal:4.1f} N: a = {a:.2f} m/s², tração = {tracao:.2f} N, rolamento válido = {aguenta}")
 ```
 
 ```
-normal 15.0 N: a = 2.00 m/s², tração = 3.00 N, rolamento válido = True
+normal 12.0 N: a = 2.00 m/s², tração = 3.00 N, rolamento válido = True
 normal  5.0 N: a = 2.00 m/s², tração = 3.00 N, rolamento válido = False
 ```
 
@@ -209,13 +209,13 @@ No segundo caso, o modelo responde 2 m/s² com toda a confiança do mundo, e a r
 
 <cena-3d nome="modelo-confiante"></cena-3d>
 
-**Experimento.** Com normal de 15 N, aumente o torque aos poucos e preveja em que valor a hipótese quebra. (Conta de cabeça: a tração é $3/4$ de $\tau/r$.)
+**Experimento.** Com normal de 12 N, aumente o torque aos poucos e preveja em que valor a hipótese quebra. (Conta de cabeça: a tração é $3/4$ de $\tau/r$.)
 
 <details>
 
 <summary>Confira a previsão</summary>
 
-O chão dá no máximo $0{,}5\times15=7{,}5$ N. A tração é $\tfrac34\cdot\tau/0{,}1=7{,}5\,\tau$. Empata em $\tau=1$ N·m. Dali em diante, o modelo mente.
+O chão dá no máximo $0{,}5\times12=6$ N. A tração é $\tfrac34\cdot\tau/0{,}1=7{,}5\,\tau$. Empata em $\tau=0{,}8$ N·m. Dali em diante, o modelo mente.
 
 </details>
 

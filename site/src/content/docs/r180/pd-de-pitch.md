@@ -167,7 +167,7 @@ Um atraso faz o controle responder ao passado. O corpo já voltou ao meio e o mo
 
 _Da esquerda para a direita: 0, 8 e 16 ms de atraso. Leonardo Araujo dos Santos, CC BY 4.0._
 
-No nosso modelo, 8 ms passam e 12 ms não. Em um robô de verdade, esse orçamento inclui ler o sensor, filtrar, calcular e mandar para o driver. A conta geral está em [Amostragem, filtros e atraso](/controle/amostragem-e-atraso/).
+Com este PD, 8 ms passam e 12 ms não. Em um robô de verdade, esse orçamento inclui ler o sensor, filtrar, calcular e mandar para o driver. Calcular é a parte barata: no ESP32, medi 0,07 ms para um controle deste tipo. As outras ainda não foram medidas no R180. A conta geral está em [Amostragem, filtros e atraso](/controle/amostragem-e-atraso/).
 
 ## Onde isso falha
 

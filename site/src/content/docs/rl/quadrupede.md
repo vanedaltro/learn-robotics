@@ -439,7 +439,7 @@ A cena usa um chão que escolhi porque nele a versão sem sorteio cai. Em outros
 
 ## Onde isso falha
 
-- **Robô inventado.** Meu motor obedece na hora. O de verdade atrasa, esquenta e tem folga. O atraso é o que mais derruba na passagem para o robô, e aqui ele não foi sorteado.
+- **Robô inventado.** Meu motor obedece na hora. O de verdade atrasa, esquenta e tem folga. O atraso, a tensão no lugar do torque e o atrito seco estão entre os que mais derrubam na passagem para o robô, e aqui nenhum foi sorteado.
 - **Cego.** A rede não vê o degrau, só sente depois que tropeça. Para escada de verdade, ela precisa de um mapa da altura do chão à frente.
 - **Um andar só.** O relógio manda trotar até quando seria melhor caminhar devagar.
 - **O tronco não bate.** Só as patas colidem no meu simulador. Uma canela raspando na quina do degrau passa despercebida.

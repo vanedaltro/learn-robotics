@@ -134,7 +134,7 @@ Solte o drone de vários ângulos e compare o tamanho da seta com o tamanho do p
 
 <summary>O que aconteceu aqui</summary>
 
-Passa, e muito. Ele cruza o zero em 0,42 s e vai até 48° do outro lado. Depois volta a 27°, a 16°, a 9°. São cinco cruzamentos em 3 s, cada balanço com uns 58% do anterior. Com `K_W = 1.2` ele não passa nenhuma vez. A mola é a mesma; o que mudou foi o amortecedor.
+Passa, e muito. Ele cruza o zero em 0,42 s e vai até 48° do outro lado. Depois volta a 27°, a 16°, a 9°. São quatro cruzamentos em 3 s, com o quinto logo depois, cada balanço com uns 58% do anterior. Com `K_W = 1.2` ele não passa nenhuma vez. A mola é a mesma; o que mudou foi o amortecedor.
 
 </details>
 

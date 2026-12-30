@@ -243,7 +243,7 @@ O equilíbrio é onde o centro de massa fica bem em cima do eixo. Deslize uma pe
 
 _Leonardo Araujo dos Santos, CC BY 4.0._
 
-O centro de massa é a média das posições, com a massa como peso. Se uma peça de massa mᵢ anda d, o conjunto anda mᵢd/m, e o ângulo de equilíbrio muda cerca de (mᵢd/m)/ℓ radianos. No R180, deslocar em 1 mm o miolo do corpo muda o equilíbrio em 0,39°. Deslocar a cabeça em 1 mm muda 0,21°. Parece nada, mas o controlador vai passar o tempo todo brigando com esse grau.
+O centro de massa é a média das posições, com a massa como peso. Se uma peça de massa mᵢ anda d, o conjunto anda mᵢd/m, e o ângulo de equilíbrio muda cerca de (mᵢd/m)/ℓ radianos. No R180, deslocar em 1 mm o miolo do corpo, de 154 g, muda o equilíbrio em 0,37°. Deslocar a cabeça, de 82 g, muda 0,20°. Parece nada, mas o controlador vai passar o tempo todo brigando com esse grau.
 
 ## O simulador também pode mentir
 

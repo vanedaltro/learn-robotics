@@ -341,7 +341,7 @@ A finalista caiu 8 vezes na rampa, contra 10 da original. Ficou melhor? Não. É
 
 Três coisas que levei dali:
 
-- **De 8 bits para cima, o que piora é a precisão, não as quedas.** Com 6 bits o robô já para uns 12 mm mais longe na rampa. Com 4, acabou.
+- **Nesta rede, de 8 bits para cima, o que piora é a precisão, não as quedas.** Com 6 bits o robô já para uns 12 mm mais longe na rampa. Com 4, acabou.
 - **Nivelar vale a pena.** Poucos pesos da entrada chegam a 3,4, e a maioria fica perto de 0,15. O nivelamento cortou o erro do torque pela metade.
 - **A última camada merece 16 bits.** Ela tem só 1.028 números, e o erro dela vai direto para o motor.
 

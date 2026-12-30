@@ -266,7 +266,7 @@ O máximo da nota é 200. Agora, com calma:
 
 **O caderno do professor foi o pior para ele.** Parece loucura, mas é lógico: o professor quase não treme, então o caderno só mostra **um** comando por estado. Todo o resto é terra desconhecida. A mistura, cheia de gente ruim, mostrou mais comandos, e lá ele acertou três vezes de cinco.
 
-**Copiar ganhou de graça nos cadernos bons.** Professor ou piloto mediano, copiar deu o mesmo que os métodos com coleira: 198, 199. Só o solto caiu. Se quem gravou já é bom, clone e vá para casa.
+**Copiar ganhou de graça nos cadernos bons.** Professor ou piloto mediano, copiar deu o mesmo que os métodos com coleira: 198, 199. Só o solto caiu. Se quem gravou já é bom, comece clonando. Mas não vá para casa antes de testar as cenas raras: no R180, a cópia caiu quase três vezes mais que o professor na hora de descer um degrau.
 
 **Na mistura, a cópia afunda.** Ela faz a média do craque com o desastre e fica em pé em 68% das partidas. O IQL separou um do outro e ficou em pé em todas, com notas de 195 a 199. O piloto médio tirou 128. Só não passou do melhor piloto que estava lá, que também tirava 199.
 

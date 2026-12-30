@@ -250,7 +250,7 @@ A 1 cm do eixo, a base precisa de 10 rad/s, mais de uma volta e meia por segundo
 
 ## Onde isso falha
 
-Três juntas escolhem três coisas, e a gente gastou todas na posição. A ponta chega ao parafuso, mas o ângulo da chave é o que sair. Para escolher também a orientação são precisas seis juntas, com a mesma tabela e mais três linhas: [Projeto · Manipulador de seis juntas](/bracos/projeto-manipulador/).
+Três juntas escolhem três coisas, e a gente gastou todas na posição. A ponta chega ao parafuso, mas o ângulo da chave é o que sair. Para escolher também a orientação são precisas seis juntas. O [Projeto · Manipulador de seis juntas](/bracos/projeto-manipulador/) encadeia as transformações do mesmo jeito, mas descreve cada junta por um eixo e um elo, sem a tabela.
 
 O DH também fica sensível quando dois eixos vizinhos são quase paralelos: a perpendicular comum muda de lugar com um erro mínimo de montagem. E aqui não há massa nem força; saber onde a ponta está não diz quanto torque segura o braço.
 

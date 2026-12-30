@@ -154,7 +154,7 @@ Os seus números serão outros, e mudam a cada execução. A forma da história 
 
 Por isso **tempo real** não quer dizer rápido. Quer dizer que o prazo é cumprido sempre. Um laço de 5 ms que nunca atrasa vale mais que um de 1 ms que às vezes some por 30.
 
-No R180, simulado no MuJoCo e só com o PD de pitch, 8 ms de atraso ainda funcionam e 12 ms já fazem o robô oscilar. O projeto reserva no máximo 8 ms para tudo, somado.
+No R180, simulado no MuJoCo e só com o PD de pitch, 8 ms de atraso ainda funcionam e 12 ms já fazem o robô oscilar. Um controle melhor compra folga: com o LQR, atrasos de até 12 ms não derrubaram nenhum de 100 robôs no plano. Com 20 ms caíram 7, e com 28 ms, 47.
 
 ## Três degraus antes da bancada
 
@@ -176,7 +176,7 @@ O que este capítulo roda é só a simulação de uma fila em Python. Ela mostra
 4. Para cada falha, anote o maior erro, o tempo fora da tolerância e o maior atraso.
 5. Decida, antes de precisar, o que o robô faz quando o prazo estoura.
 
-Sobre o último item: "zerar o motor" é seguro para um carrinho e péssimo para um robô que se equilibra. O plano de emergência depende do robô, e a parte prática está em [Controle em microcontrolador](/robo-real/microcontrolador/).
+Sobre o último item: "zerar o motor" é seguro para um carrinho e péssimo para um robô que se equilibra. Nele, cortar só é o certo quando não há mais o que salvar: o corpo passou de 30° ou o sensor morreu, como no [desligamento do R180](/rl/acelerometro-e-professor/#quem-desliga-os-motores). O plano de emergência depende do robô, e a parte prática está em [Controle em microcontrolador](/robo-real/microcontrolador/).
 
 Sensor lento também pede cuidado: preveja o estado a cada ciclo e use cada medida nova **uma vez só**. Reaproveitar a mesma leitura cinco vezes faz o filtro acreditar cinco vezes mais nela.
 

@@ -21,7 +21,7 @@ $$
 \text{atraso}=\frac{N-1}{2}\,h
 $$
 
-**Na mão:** $(21-1)/2\times1$ ms $=10$ ms. Para o R180 é muito: o [orçamento inteiro](/controle/amostragem-e-atraso/) dele, do sensor ao motor, é de 8 ms.
+**Na mão:** $(21-1)/2\times1$ ms $=10$ ms. Para o R180 com o PD é muito: o [orçamento inteiro](/controle/amostragem-e-atraso/), do sensor ao motor, é de 8 ms.
 
 ## Passa-baixa: um passo na direção do novo
 
@@ -113,7 +113,7 @@ Se fosse concurso de limpeza, o Butterworth de 10 Hz iria bem. Repare no atraso 
 
 ## O R180 como juiz
 
-O modelo é o mesmo do [capítulo da amostragem](/controle/amostragem-e-atraso/): o corpo que cai, com o PD a 250 Hz. O giroscópio é lido a 1000 Hz, leva um tremor de 1 rad/s e passa pelo filtro. O motor aguenta 25 mN·m em cada roda. Continue no mesmo arquivo:
+O modelo é o mesmo do [capítulo da amostragem](/controle/amostragem-e-atraso/): o corpo que cai, com o PD a 250 Hz. O giroscópio é lido a 1000 Hz, leva um tremor de 1 rad/s e passa pelo filtro. Cada roda está limitada a 25 mN·m. Continue no mesmo arquivo:
 
 ```python
 from scipy.signal import lfilter
@@ -337,7 +337,7 @@ Ele usa leituras que ainda não aconteceram.
 
 <summary>Resposta 1</summary>
 
-$5+10+2=17$ ms, para movimentos lentos: o dobro do orçamento de 8 ms do R180. Pode até ficar em pé, mas sem folga para nada. Tire o seu filtro, ou mire só no culpado, e teste na malha.
+$5+10+2=17$ ms, para movimentos lentos: o dobro do orçamento de 8 ms do PD do R180. Pode até ficar em pé, mas sem folga para nada. Tire o seu filtro, ou mire só no culpado, e teste na malha.
 
 </details>
 

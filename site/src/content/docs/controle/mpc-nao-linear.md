@@ -228,6 +228,15 @@ No caderno de MPC do meu robô, testei os dois soltando o R180 a 18° de inclina
 
 Quarenta vezes mais conta para um resultado um pouquinho pior. Doeu, mas faz sentido. A 18° a previsão linear já erra feio lá na frente, só que apenas o primeiro comando é usado, e 10 ms depois o robô mede tudo de novo. Replanejar cem vezes por segundo conserta o erro do modelo. Os detalhes estão em [MPC linear e não linear no R180](/r180/mpc-no-r180/). O não linear se paga quando o movimento vai longe do equilíbrio e a manobra precisa ser planejada, não só corrigida.
 
+Uma soltura só é pouca prova. Mais tarde fiz 10.200 ensaios, com robôs, pisos e empurrões sorteados. São dois ajustes do MPC linear, um cauteloso e um preciso:
+
+| Quedas | MPC cauteloso | MPC preciso | MPC não linear |
+|---|---|---|---|
+| nos 10.200 ensaios | **1.000** | 1.398 | 1.619 |
+| só no degrau, 1.800 ensaios | 97 | 98 | **73** |
+
+Ele ganhou onde o robô despenca de uma beirada e perdeu no conjunto. E no ESP32 leva 1,6 ms em média, mas 4,1 no pior caso, para um ciclo de 4 ms.
+
 ## Onde isso falha
 
 O otimizador acha um mínimo **local**: o melhor plano perto do palpite, não o melhor do mundo. E ele pode não terminar a tempo. Antes de ligar num robô, defina o prazo do cálculo e o que fazer quando ele estourar, por exemplo, seguir o plano anterior por mais um passo. A multa terminal, escolhida no olho, também não prova estabilidade. Provar é o assunto do próximo capítulo.

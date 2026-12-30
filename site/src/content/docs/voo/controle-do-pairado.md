@@ -353,7 +353,7 @@ $a=11{,}772/1{,}44-9{,}81=-1{,}635$ m/s².
 <details>
 <summary>Resposta 5</summary>
 
-Um polinômio de terceiro grau com coeficientes positivos é estável quando o produto dos dois do meio supera o produto dos extremos: $3{,}649\cdot3{,}464>1{,}44\,k_i$, logo $k_i<8{,}78$. Isso sem contar o atraso dos motores, que reduz bastante o limite.
+Um polinômio de terceiro grau com coeficientes positivos é estável quando o produto dos dois do meio supera o produto dos extremos: $3{,}649\cdot3{,}464>1{,}44\,k_i$, logo $k_i<8{,}78$. O atraso dos motores muda pouco essa conta: com 80 ms, o limite cai para 8,1. Quem sofre com ele é a malha de atitude, que é bem mais rápida.
 
 </details>
 

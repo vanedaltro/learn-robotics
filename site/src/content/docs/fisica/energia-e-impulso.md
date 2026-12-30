@@ -287,7 +287,7 @@ Energia fecha. Impulso e quantidade de movimento diferem na quarta casa por caus
 
 <summary>O que aconteceu aqui</summary>
 
-Muda. Com 1 kg, ele chega a 3 m/s e chega mais cedo. Os 18 W ficam iguais: potência é força vezes velocidade, e a massa não entra.
+Não muda. A velocidade final é $F/b=3$ m/s, e a massa não aparece. Com 1 kg ele só chega mais cedo. Por isso o programa imprime 3,0000 m/s no lugar de 2,9990: com 2 kg, ainda faltava um tiquinho. Os 18 W também ficam iguais.
 
 </details>
 

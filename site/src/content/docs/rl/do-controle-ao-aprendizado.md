@@ -17,7 +17,7 @@ Até aqui o livro usou dois caminhos. Agora aparecem mais dois.
 |---|---|---|
 | Ajustar na mão | paciência e um robô que aguente erros | PID de uma malha simples |
 | Calcular | um modelo razoável | LQR, MPC |
-| Imitar | exemplos de um bom controlador | copiar um controlador lento em uma rede rápida |
+| Imitar | exemplos de um bom controlador | copiar um controlador lento em uma rede rápida, ou um professor que sabe o que o robô não mede |
 | Tentar e medir | um simulador e uma nota | quando o modelo é difícil de escrever ou de otimizar |
 
 O quarto caminho não é melhor que os outros. Ele troca **conta** por **tentativas**. Se você tem um bom modelo linear, o LQR entrega o resultado em milissegundos e o RL só vai gastar energia elétrica. O RL compensa quando há contato, folga, saturação ou atraso, isto é, coisas fáceis de simular e chatas de resolver no papel.

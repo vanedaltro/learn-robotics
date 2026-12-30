@@ -289,7 +289,15 @@ arfagem somando só o Y:       15.68°
 arfagem descontando a curva:  -0.00°
 ```
 
-Cinco graus de rolagem viraram quase 16° de uma arfagem que não existe. O filtro complementar segura parte disso, porque o acelerômetro puxa de volta, mas durante a curva o erro aparece. O conserto usa o giroscópio Z e a rolagem, que sai do acelerômetro: $\phi=\operatorname{atan2}(f_y, f_z)$.
+Cinco graus de rolagem viraram quase 16° de uma arfagem que não existe. O filtro complementar segura parte disso, porque o acelerômetro puxa de volta, mas durante a curva o erro aparece. O conserto usa o giroscópio Z e a rolagem.
+
+De onde sai a rolagem? O reflexo é tirar do acelerômetro, com $\operatorname{atan2}(f_y, f_z)$. Só que curva também é aceleração. Quem anda a $v$ e gira a $\omega_z$ é puxado para dentro da curva com $v\,\omega_z$, e o sensor soma isso à gravidade. **À mão:** a 0,3 m/s e 90°/s são 0,3 × 1,57 = 0,47 m/s². Numa curva à esquerda, os 5° viram 7,8°. À direita, viram 2,2°. O remédio é descontar a curva antes, com a velocidade dos encoders e o giroscópio Z:
+
+$$
+\phi=\operatorname{atan2}(f_y-v\,\omega_z,\ f_z)
+$$
+
+É uma aproximação para rolagem pequena. Com ela, os mesmos 5° saem com 0,02° de erro.
 
 No piso plano a rolagem é quase zero, e dá para ignorar. Em rampa de lado, com curva, não dá. O filtro que cuida dos três eixos juntos está em [Estimação de atitude](/estimacao/atitude/).
 
