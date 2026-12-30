@@ -1,6 +1,6 @@
 ---
 title: "9.20 · R180 · A placa dirige o robô simulado"
-description: "O robô ainda não existe, a placa custa menos que uma pizza e eu queria saber se o programa dela funciona. Solução: enganar a placa. O MuJoCo finge ser o robô, e o ESP32…"
+description: "O robô ainda não está montado, a placa já está na mesa e eu queria saber se o programa dela funciona. Solução: enganar a placa. O MuJoCo finge ser o robô, manda…"
 ---
 
 O robô ainda não está montado, a placa já está na mesa e eu queria saber se o programa dela funciona. Solução: enganar a placa. O MuJoCo finge ser o robô, manda leituras de sensores falsas pela USB, e o ESP32 responde com o torque das rodas. Ele acha que está se equilibrando.
