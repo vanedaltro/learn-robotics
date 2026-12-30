@@ -147,7 +147,8 @@ São 134 termos. Para achar um deles, use a busca do navegador, com Ctrl+F ou �
 | **Mecanum** | roda com rolinhos inclinados que deixa o robô andar de lado | [3.6](/robos-moveis/mecanum/) |
 | **Mínimos quadrados** | achar o ajuste com a menor soma dos erros ao quadrado | [1.13](/matematica/minimos-quadrados/) |
 | **MJCF** | o arquivo XML que descreve um robô para o MuJoCo | [7.1](/robo-real/mujoco/) |
-| **Modelo de mundo** | rede que aprende a prever o que acontece, para o robô treinar dentro dela | [8.20](/rl/modelos-de-mundo/) |
+| **Memória recorrente (GRU)** | lista curta de números que a rede leva de um passo para o outro e aprende quando atualizar | [8.19](/rl/memoria-do-ensaio/) |
+| **Modelo de mundo** | rede que aprende a prever o que acontece, para o robô treinar dentro dela | [8.22](/rl/modelos-de-mundo/) |
 | **MoveIt** | programa do ROS que planeja o movimento de braços sem bater em nada | [11.11](/visao/moveit/) |
 | **MPC** | planeja alguns passos à frente, executa o primeiro e planeja de novo | [5.13](/controle/mpc/) |
 | **MuJoCo** | o simulador de física deste livro | [7.1](/robo-real/mujoco/) |
@@ -179,6 +180,7 @@ São 134 termos. Para achar um deles, use a busca do navegador, com Ctrl+F ou �
 | **Polo** | número que diz com que pressa, e com quanta oscilação, um sistema responde | [5.9](/controle/espaco-de-estados/) |
 | **Ponte H** | quatro chaves que deixam o motor girar para os dois lados | [9.17](/robo-real/pinos-e-barramentos/) |
 | **Pose** | posição e orientação juntas | [3.1](/robos-moveis/referenciais-no-plano/) |
+| **PPO com âncora** | PPO que paga para se afastar da rede inicial, enquanto o crítico ainda não é confiável | [8.19](/rl/memoria-do-ensaio/#o-ppo-com-uma-âncora) |
 | **PPO** | algoritmo de RL que melhora a política em passos curtos, com um limite de mudança | [8.8](/rl/ppo/) |
 | **Preditor** | calcula onde o robô vai estar quando o comando chegar, para compensar o atraso | [5.5](/controle/amostragem-e-atraso/) |
 | **Professor privilegiado** | controlador que, no simulador, sabe o que o robô não mede, e dá as respostas para a rede imitar | [8.16](/rl/acelerometro-e-professor/) |
@@ -202,7 +204,7 @@ São 134 termos. Para achar um deles, use a busca do navegador, com Ctrl+F ou �
 | **Referencial** | de onde se mede: do mundo, do robô ou da câmera | [3.1](/robos-moveis/referenciais-no-plano/) |
 | **RK4** | método que calcula quatro inclinações por passo e erra muito menos que Euler | [2.8](/fisica/simulacao-numerica/) |
 | **RL** | aprendizagem por reforço: aprender por tentativa, erro e nota | [8.1](/rl/do-controle-ao-aprendizado/) |
-| **RL offline** | aprender só com dados já gravados | [8.19](/rl/offline/) |
+| **RL offline** | aprender só com dados já gravados | [8.21](/rl/offline/) |
 | **ROS 2** | conjunto de programas e regras para as partes do robô conversarem | [9.1](/robo-real/ros2-e-gazebo/) |
 
 ## S
@@ -245,6 +247,7 @@ São 134 termos. Para achar um deles, use a busca do navegador, com Ctrl+F ou �
 | **Validação e teste** | validação escolhe a versão; teste, em ensaios novos, dá o resultado que se anuncia | [8.10](/rl/recompensa-e-ambiente/) |
 | **Valor-p** | chance de a sorte sozinha dar uma diferença deste tamanho ou maior, se nada tivesse mudado | [1.15](/matematica/estatistica/) |
 | **Vantagem** | quanto uma ação foi melhor que o esperado naquele estado | [8.7](/rl/gradiente-de-politica/) |
+| **Viés do sobrevivente** | tirar a média só de quem chegou ao fim, e premiar quem derrubou os casos difíceis | [8.20](/rl/prova-final/#por-que-só-onde-os-dois-ficaram-de-pé) |
 | **Vínculo** | uma ligação que proíbe algum movimento e cobra uma força por isso | [4.12](/bracos/vinculos/) |
 | **VTOL** | aeronave que sobe na vertical e voa como avião | [V17](/voo/vtol/) |
 

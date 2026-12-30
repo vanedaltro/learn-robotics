@@ -1,5 +1,5 @@
 ---
-title: "8.19 · RL offline: aprender com o que já está gravado"
+title: "8.21 · RL offline: aprender com o que já está gravado"
 description: "Seu robô já gravou horas de trabalho, com acertos e tombos. Dá para tirar dali um controlador melhor sem ele cair de novo? Dá, se a rede não puder sonhar."
 ---
 
@@ -89,7 +89,7 @@ $$
 \min_\pi\ -\lambda\,Q\bigl(s,\pi(s)\bigr)+\bigl(\pi(s)-a_{\text{caderno}}\bigr)^2
 $$
 
-É uma linha a mais no programa. Isso se chama **TD3+BC**: TD3 é um parente do SAC sem o prêmio de entropia, e BC é *behavior cloning*, a clonagem. O $\lambda$ é dividido pelo tamanho médio de $Q$, para a coleira não depender da escala da nota.
+É uma linha a mais no programa. Isso se chama **TD3+BC**: TD3 é um parente do SAC sem o prêmio de entropia, e BC é *behavior cloning*, a clonagem. O $\lambda$ é dividido pelo tamanho médio de $Q$, para a coleira não depender da escala da nota. A [âncora do PPO no R180](/rl/memoria-do-ensaio/#o-ppo-com-uma-âncora) é prima dela: em vez do caderno, segura perto da rede inicial.
 
 **2. Nem pergunte.** O **IQL** nunca avalia uma ação que não está no caderno. Em vez do máximo, ele treina uma segunda rede, $V(s)$, para dizer: "aqui, quem se deu bem tirou quanto?". O truque é uma média torta, que puxa mais para cima do que para baixo:
 
@@ -420,4 +420,4 @@ Simulador primeiro. Depois, no robô, a rede só **sugere** enquanto o controlad
 - Fujimoto e Gu, [A Minimalist Approach to Offline Reinforcement Learning](https://arxiv.org/abs/2106.06860), 2021. É o TD3+BC.
 - Kostrikov, Nair e Levine, [Offline Reinforcement Learning with Implicit Q-Learning](https://arxiv.org/abs/2110.06169), 2021. É o IQL.
 
-**Próximo:** [8.20 · Modelos de mundo: treinar sonhando](/rl/modelos-de-mundo/)
+**Próximo:** [8.22 · Modelos de mundo: treinar sonhando](/rl/modelos-de-mundo/)

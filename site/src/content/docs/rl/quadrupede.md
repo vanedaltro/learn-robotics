@@ -1,5 +1,5 @@
 ---
-title: "8.21 · Quatro patas: ensinar um robô a trotar"
+title: "8.23 · Quatro patas: ensinar um robô a trotar"
 description: "Doze motores, mil robôs simulados ao mesmo tempo e uns cinco minutos de computador. O cachorro aprende a trotar, trapaceia na nota e depois encara degraus."
 ---
 
