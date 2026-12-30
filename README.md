@@ -92,7 +92,7 @@ flowchart LR
   Q -->|"sei cálculo"| B["Parte 2"]
   Q -->|"quero controle"| C["Parte 5"]
   Q -->|"vim pelo RL"| D["Parte 8"]
-  Q -->|"quero montar um"| F["9.22 e depois 10.7"]
+  Q -->|"quero montar um"| F["9.23 e depois 10.7"]
   Q -->|"só quero ver o robô"| G["7.2 · Conheça o R180"]
 ```
 

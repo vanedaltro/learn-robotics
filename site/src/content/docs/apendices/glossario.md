@@ -28,14 +28,14 @@ São 134 termos. Para achar um deles, use a busca do navegador, com Ctrl+F ou �
 |---|---|---|
 | **Barreira (CBF)** | filtro que mexe no comando só o suficiente para o robô não sair da região segura | [5.16](/controle/barreiras/) |
 | **Bitola** | distância entre as rodas da esquerda e da direita | [3.2](/robos-moveis/base-diferencial/) |
-| **BMS** | placa que vigia as células de uma bateria e corta a saída no exagero | [9.22](/robo-real/bateria-e-seguranca/) |
+| **BMS** | placa que vigia as células de uma bateria e corta a saída no exagero | [9.23](/robo-real/bateria-e-seguranca/) |
 | **Brushless** | motor sem escovas, de três fios. Quem troca a corrente de lugar é o circuito | [9.8](/robo-real/motor-brushless/) |
 
 ## C
 
 | Termo | O que é | Capítulo |
 |---|---|---|
-| **CAN** | rede de dois fios em que a mensagem mais importante passa na frente | [9.20](/robo-real/can/) |
+| **CAN** | rede de dois fios em que a mensagem mais importante passa na frente | [9.21](/robo-real/can/) |
 | **Centro de massa** | o ponto em que o peso todo parece estar | [2.4](/fisica/rotacao-e-torque/) |
 | **Cinemática direta** | dos ângulos das juntas para a posição da ponta | [4.3](/bracos/braco-de-dois-elos/) |
 | **Cinemática inversa** | da posição da ponta para os ângulos. Pode ter duas respostas, ou nenhuma | [4.4](/bracos/cinematica-inversa/) |
