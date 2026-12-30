@@ -224,7 +224,7 @@ O MPC recebeu o estado completo e perfeito. A posição do segundo ensaio tem ru
 
 **3.** O empuxo por rotor no pairado e no pico. Qual folga sobra até 6 N?
 
-**4.** O ensaio com vento repetido com a rajada em três instantes diferentes. O atraso ajuda ou atrapalha?
+**4.** O ensaio com vento repetido com a rajada em seis instantes diferentes. O atraso ajuda ou atrapalha?
 
 <details>
 <summary>Resposta 1</summary>
@@ -250,7 +250,7 @@ Pairado: 1,2 × 9,81/4 = 2,943 N. Pico: 4,337 N. Sobram 1,66 N, ou 28% do limite
 <details>
 <summary>Resposta 4</summary>
 
-Mude o intervalo `3<t<3.4` em `veiculos.py` e também a semente do ruído. Só afirme algo se o sinal da diferença se repetir. Com atraso maior, como 200 ms, espere que a malha de atitude comece a oscilar.
+Mude o intervalo `3<t<3.4` em `veiculos.py` e também a semente do ruído. Em cada par, use a mesma rajada e a mesma semente nos dois motores. Só afirme algo se o sinal da diferença se repetir nas seis: três iguais aparecem por sorte em 25% das vezes, e seis, em 3%. Com atraso maior, como 200 ms, espere que a malha de atitude comece a oscilar.
 
 </details>
 

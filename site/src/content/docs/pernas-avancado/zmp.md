@@ -1,9 +1,9 @@
 ---
 title: "P1 · Dinâmica centroidal e ZMP"
-description: "A câmera mostra o tronco do robô bem no meio dos pés. Tudo parece seguro. Mesmo assim, as rodas de trás começam a levantar. O que a foto não conta?"
+description: "A câmera mostra o tronco do robô bem no meio dos pés. Tudo parece seguro. Mesmo assim, as rodas da frente começam a levantar. O que a foto não conta?"
 ---
 
-A câmera mostra o tronco do robô bem no meio dos pés. Tudo parece seguro. Mesmo assim, as rodas de trás começam a levantar. O que a foto não conta?
+A câmera mostra o tronco do robô bem no meio dos pés. Tudo parece seguro. Mesmo assim, as rodas da frente começam a levantar. O que a foto não conta?
 
 Ela não conta a aceleração. Aqui a gente aprende a resumir um robô cheio de juntas em um ponto e um giro, e a prever onde o chão precisa empurrar.
 

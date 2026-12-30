@@ -159,7 +159,7 @@ Sem a haste, a barra foge para o lado que está mais **baixo**. A força que a h
 
 ### Com Newton
 
-Separe o empuxo total $F=f_E+f_D$ em duas partes, como na [rampa](/fisica/leis-de-newton/):
+Separe o empuxo total $F=f_E+f_D$ em duas partes, como na [rampa](/fisica/rampa-atrito-e-mola/):
 
 - para cima: $F\cos\phi$
 - de lado: $F\operatorname{sen}\phi$, na direção de $-y$

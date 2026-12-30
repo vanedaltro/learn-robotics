@@ -193,7 +193,7 @@ O LQR calcula 40 mN·m com a maior tranquilidade, mesmo com um motor que só dá
 2. O desvio aceito de posição é 5 cm. Qual o peso?
 3. Você dobra todos os pesos, inclusive o do torque. O que muda?
 4. Em passos de 4 ms, um polo de tamanho 1,08 é estável?
-5. O LQR sabe que o motor só dá 25 mN·m?
+5. O LQR sabe que limitamos o motor a 25 mN·m?
 
 <details>
 

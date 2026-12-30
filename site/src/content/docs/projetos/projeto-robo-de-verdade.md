@@ -250,6 +250,7 @@ Você tem um robô que obedece, sabe quanto andou e para quando algo dá errado.
 | um sensor de distância | não bater | [Barreiras](/controle/barreiras/) |
 | um computador a bordo, com ROS 2 | mapa e caminho | [Nav2](/robo-real/nav2/) |
 | uma câmera | saber o que está na frente | [YOLO no ESP32](/robo-real/yolo-no-esp32/) |
+| a placa pilotando um robô simulado | errar o equilíbrio sem quebrar nada | [HIL](/robo-real/tempo-real/) |
 | tirar a roda boba | um R180 seu | [Conheça o R180](/r180/conheca-o-r180/) |
 
 ## Onde isso falha

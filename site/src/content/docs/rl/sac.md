@@ -253,7 +253,7 @@ Não saia dizendo que o SAC é o melhor. O PPO colheu dados de 16 pêndulos ao m
 | Combina com | simulador rápido, muitos robôs em paralelo | simulador lento, ou robô real |
 | Ações | contínuas ou em lista | contínuas |
 
-O R180 usa PPO porque a simulação dele é barata e roda em paralelo.
+No R180 o escolhido foi o PPO, porque a simulação é barata e roda em paralelo. Mas ele só faz o acabamento: a rede aprendeu quase tudo [imitando um professor](/rl/acelerometro-e-professor/).
 
 ## Mexendo na temperatura e nos críticos
 

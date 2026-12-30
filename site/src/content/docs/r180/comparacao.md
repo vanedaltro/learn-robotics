@@ -154,9 +154,24 @@ Não tem linha toda verde. A escolha depende da sua pergunta:
 
 Eu começaria pelo LQR. Ele perde no gráfico de posição e ganha quando vários parâmetros saem da faixa ao mesmo tempo.
 
+### Esse placar envelheceu
+
+Ele é de 100 robôs, com o simulador ainda gentil e as redes ainda verdes. Meses depois refiz a prova com um robô mais realista, com motor por tensão, atrito seco e bateria fraca. Foram 10.200 ensaios por controle, com os clássicos reajustados e com mais sensores. A rede da última linha usa tudo o que a Parte 8 ensina:
+
+| Controle | Quedas em 10.200 | Erro médio de posição |
+| --- | --- | --- |
+| PID | 3.211 | 55,1 mm |
+| MPC não linear | 1.619 | 30,1 mm |
+| MPC linear, ajuste preciso | 1.398 | 30,5 mm |
+| MPC linear, ajuste cauteloso | 1.000 | 39,5 mm |
+| LQR | 894 | 40,1 mm |
+| rede única | **683** | **24,4 mm** |
+
+O LQR continua o melhor clássico em quedas, e o conselho da tabela de cima vale para quem vai começar. Mas a rede, que aqui parecia o lado fraco, virou o jogo. Continua tudo simulação.
+
 ## Onde isso falha
 
-A prova vale para este robô, este sorteio e estes ajustes. Se sua massa é medida na balança e o atraso é conhecido, a coluna "fora da faixa" pesa menos e o MPC volta ao jogo. E nenhum dos seis encostou num motor de verdade.
+A prova vale para este robô, este sorteio e estes ajustes. Se sua massa é medida na balança e o atraso é conhecido, a coluna "fora da faixa" pesa menos e o MPC volta ao jogo. E nenhum deles encostou num motor de verdade.
 
 ## Treino rápido
 

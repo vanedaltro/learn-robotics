@@ -131,7 +131,7 @@ Mude o erro do raio e veja quanto custam os 5 metros.
 
 ## O erro sorteado
 
-Existe também o erro que muda de sinal: um pulso a mais aqui, um a menos ali. Se um encoder erra −1, 0 ou +1 pulso com probabilidades 1/4, 1/2 e 1/4, a média é zero e a variância é $1/4+1/4=1/2$ pulso².
+Existe também o erro que muda de sinal: a roda anda um tiquinho a mais aqui, a menos ali. Ele nasce no chão, com a roda que escorrega de leve, o piso irregular e o pneu que não toca sempre no mesmo ponto. Para fazer a conta, meça esse erro em pulsos. Se a cada passo ele vale −1, 0 ou +1 pulso com probabilidades 1/4, 1/2 e 1/4, a média é zero e a variância é $1/4+1/4=1/2$ pulso².
 
 Como isso chega ao rumo? O avanço usa a **soma** das rodas e o rumo usa a **diferença**. Um erro igual nas duas some na diferença e fica na soma. Um erro oposto faz o contrário. Escreva em matriz:
 
@@ -197,6 +197,8 @@ rumo previsto à mão: 5.73°
 ![Cada ponto é uma chegada estimada. A nuvem é muito mais larga para os lados do que para a frente. As escalas dos eixos são diferentes.](/midia/nuvem-odometria.png)
 
 Variâncias independentes se somam a cada passo. Por isso o desvio do rumo cresce com a raiz do número de passos, e não com o número. Já o erro sistemático cresce direto. Em trajeto longo, o teimoso ganha do azarado.
+
+E o arredondamento do encoder, que só conta pulsos inteiros? Esse não se soma. O pedaço de pulso que faltou em uma leitura aparece na seguinte, porque o contador guarda a posição e não esquece. Em 20 ou em 20.000 leituras, o erro total de cada roda fica abaixo de um pulso. Ler o encoder mais vezes não piora a odometria.
 
 **Mude e preveja:** dobre a bitola para 0,80 m. O que acontece com o espalhamento em x e em y? Escreva a previsão antes de rodar.
 

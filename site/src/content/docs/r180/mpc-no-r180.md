@@ -1,9 +1,9 @@
 ---
 title: "7.9 · MPC linear e não linear no R180"
-description: "Solte o R180 a 18° do equilíbrio. O cálculo sem limite pede 61 mN·m, o motor entrega 25, e alguém precisa decidir o que fazer com a diferença. O LQR corta e finge que…"
+description: "Solte o R180 a 18° do equilíbrio. O cálculo sem limite pede 61 mN·m, o limite é 25, e alguém precisa decidir o que fazer com a diferença. O LQR corta e finge que…"
 ---
 
-Solte o R180 a 18° do equilíbrio. O cálculo sem limite pede 61 mN·m, o motor entrega 25, e alguém precisa decidir o que fazer com a diferença. O LQR corta e finge que não viu. E se o controle já planejasse sabendo o motor que tem?
+Solte o R180 a 18° do equilíbrio. O cálculo sem limite pede 61 mN·m, o limite que pusemos no motor é 25, e alguém precisa decidir o que fazer com a diferença. O LQR corta e finge que não viu. E se o controle já planejasse sabendo o motor que tem?
 
 **Antes de começar:** [MPC: planejar, agir, replanejar](/controle/mpc/), [Restrições e programação quadrática](/controle/programacao-quadratica/) e [Controle ótimo e MPC não linear](/controle/mpc-nao-linear/).
 
@@ -186,6 +186,15 @@ Com o filtro adaptativo no lugar do gabarito, foram 30 ensaios, 18 deles com fal
 ## Onde isso falha
 
 O MPC acredita no modelo. Se a massa real for outra, ele planeja muito bem para o robô errado. E o tempo de cálculo aqui foi medido num computador, com a simulação esperando a resposta. Num microcontrolador, o robô não espera.
+
+Depois levei os dois para um ESP32, escritos em C. Eles decidem a cada 4 ms:
+
+| No ESP32 | Média | Pior caso |
+|---|---|---|
+| MPC linear | 0,7 ms | 2,6 ms |
+| MPC não linear | 1,6 ms | **4,1 ms** |
+
+O pior caso do não linear estoura o prazo por um fio. E ele se pagou? Em 10.200 ensaios com robôs sorteados, caiu 1.619 vezes. O linear caiu 1.000, com um ajuste cauteloso, ou 1.398, com um ajuste preciso. O não linear só foi o melhor dos três no degrau.
 
 ## Treino rápido
 

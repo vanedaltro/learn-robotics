@@ -23,7 +23,7 @@ Pronto, esse é o livro inteiro em uma experiência: tem uma conta, tem um senso
 
 No R180, um robô de duas rodas com pernas que, sem controle, cai em uma fração de segundo. A gente vai entender por que ele cai, segurar o robô em pé com controle clássico, melhorar com LQR e MPC, e depois treinar uma rede neural para o mesmo trabalho. No fim vem a pergunta que interessa: ela ficou melhor que os outros?
 
-O R180 vive no simulador. Nada dele foi testado em hardware, e o livro avisa sempre que isso muda a conclusão.
+O corpo do R180 ainda vive no simulador e nunca foi montado. O controle já roda em um ESP32 de verdade, pilotando o robô simulado. O livro avisa sempre que isso muda a conclusão.
 
 ## Preciso saber matemática?
 

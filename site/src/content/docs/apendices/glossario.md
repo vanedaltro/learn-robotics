@@ -182,7 +182,7 @@ São 120 termos. Para achar um deles, use a busca do navegador, com Ctrl+F ou �
 | Termo | O que é | Capítulo |
 |---|---|---|
 | **Q-learning** | aprender quanto vale cada ação em cada estado, sem modelo | [8.4](/rl/q-learning/) |
-| **Quantização** | guardar os números da rede em 8 bits, para caber no chip | [9.15](/robo-real/quantizacao/) |
+| **Quantização** | trocar os números da rede por inteiros pequenos vezes um passo, para caber no chip | [9.15](/robo-real/quantizacao/) |
 | **Quatérnio** | quatro números que guardam uma rotação 3D sem travar | [4.14](/bracos/quaternios/) |
 
 ## R

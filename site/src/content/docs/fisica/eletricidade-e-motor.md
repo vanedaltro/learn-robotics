@@ -279,7 +279,7 @@ O atrito também não é tão comportado quanto $b\omega$. Parado, o redutor seg
 
 ## O caso R180: volts não são torque
 
-O R180 é um robô de duas rodas que se equilibra, tema da Parte 7. O datasheet do motor traz torque travado e rotação livre. Dá para extrair o que falta:
+O R180 é um robô de duas rodas que se equilibra, tema da Parte 7. O datasheet do motor, um Pololu 5161, traz torque travado e rotação livre. Dá para extrair o que falta:
 
 ```python
 from math import pi

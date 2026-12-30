@@ -13,7 +13,7 @@ Em pé, parado no lugar, andando para a frente e para trás. E só. Se aparecer 
 
 _Leonardo Araujo dos Santos, CC BY 4.0._
 
-Com velocidade v no centro, taxa de giro Ω e distância L = 121 mm entre as rodas, a de fora anda mais e a de dentro anda menos:
+Com velocidade v no centro, taxa de giro Ω (aqui a do robô em torno da vertical, e não mais a da roda, do capítulo anterior) e distância L = 121 mm entre as rodas, a de fora anda mais e a de dentro anda menos:
 
 $$
 v_D=v+\frac{L}{2}\Omega,\qquad v_E=v-\frac{L}{2}\Omega .
@@ -29,7 +29,7 @@ $$
 \tau_E=u-\Delta,\qquad \tau_D=u+\Delta .
 $$
 
-A soma não muda, então Δ não atrapalha o equilíbrio. Só que cada motor tem 25 mN·m. Se u já usa 22, sobram 3 para virar, mesmo que a curva peça 10. A gente corta o giro, nunca o equilíbrio.
+A soma não muda, então Δ não atrapalha o equilíbrio. Só que cada roda está limitada a 25 mN·m. Se u já usa 22, sobram 3 para virar, mesmo que a curva peça 10. A gente corta o giro, nunca o equilíbrio.
 
 Para escolher Δ, usamos a receita do PD de novo. A taxa de giro acelera com Ω̇ = G Δ, com G = 7004,7 rad/(s²·N·m) neste robô. Com ω = 16 rad/s e ζ = 0,95, o ganho de rumo é 256/7004,7 = 0,0365 N·m/rad e o de taxa é 2 × 0,95 × 16/7004,7 = 0,00434 N·m·s/rad.
 

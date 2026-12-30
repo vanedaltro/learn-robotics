@@ -65,9 +65,9 @@ O R180 foi projetado com dois S3: um na cabeça, com a câmera, e outro no corpo
 
 São duas perguntas, e as duas têm conta.
 
-**Cabe?** Some os bytes dos pesos e compare com a RAM **livre**, não com a da propaganda. No ESP32, depois do programa, das pilhas e do sistema, sobraram uns 330 kB no programa com que medi a rede do R180, com o Wi-Fi desligado. Ligado, ele leva mais algumas dezenas.
+**Cabe?** Some os bytes dos pesos e compare com a RAM **livre**, não com a da propaganda. No ESP32, depois do programa, das pilhas e do sistema, sobraram uns 330 kB no programa com que medi a rede do R180, com o Wi-Fi desligado. Ligado, ele leva muito mais do que eu esperava. Uma versão maior da rede, com 199 kB de pesos, cabia nos 330 na conta. A placa ficou sem memória na hora de ligar o rádio. Tive de diminuir as filas do Wi-Fi, e sobraram 47 kB. Meça a RAM livre **com tudo ligado**.
 
-**Dá tempo?** Quase todo o tempo de uma rede vai em multiplicar e somar. Cada peso é uma conta dessas. No capítulo anterior, a rede do R180 fez 142.336 delas em 2,5 ms:
+**Dá tempo?** Olhe o pior caso, não a média. Quase todo o tempo de uma rede vai em multiplicar e somar. Cada peso é uma conta dessas. No capítulo anterior, a rede do R180 fez 142.336 delas em 2,5 ms:
 
 $$
 \frac{0{,}0025\ \text{s}\times 240\,000\,000\ \text{ciclos/s}}{142\,336\ \text{contas}}\approx 4{,}2\ \text{ciclos por conta}
@@ -84,6 +84,8 @@ CICLOS = {                       # ciclos por multiplicação, medidos no ESP32 
 for modo, c in CICLOS.items():
     print(f"{modo:22} {c:6.1f} ciclos por conta")
 
+PIOR = 3.2 / 2.5                 # pior caso dividido pela média, na mesma medição
+
 def rede(*camadas):
     pesos = sum(a * b for a, b in zip(camadas, camadas[1:]))
     vieses = sum(camadas[1:])
@@ -97,9 +99,9 @@ for nome, camadas in {
 }.items():
     contas, bytes_ = rede(*camadas)
     ms = 1000 * contas * CICLOS["int8 na RAM, com MAC"] / 240e6
-    print(f"{nome:13} {contas:7,} contas  {bytes_ / 1000:6.1f} kB  {ms:5.2f} ms"
+    print(f"{nome:13} {contas:7,} contas  {bytes_ / 1000:6.1f} kB  {ms:5.2f} ms, pior {PIOR * ms:5.2f}"
           f"  {'cabe' if bytes_ < 330_000 else 'NÃO cabe'} na RAM"
-          f"  {'dá' if ms < 8 else 'NÃO dá'} em 8 ms")
+          f"  {'dá' if PIOR * ms < 8 else 'NÃO dá'} em 8 ms")
 ```
 
 ```text
@@ -107,12 +109,12 @@ float na flash          129.0 ciclos por conta
 int8 na RAM, C comum     10.3 ciclos por conta
 int8 na RAM, com MAC      4.2 ciclos por conta
 
-copia o LQR     1,184 contas     1.4 kB   0.02 ms  cabe na RAM  dá em 8 ms
-R180          142,336 contas   144.4 kB   2.50 ms  cabe na RAM  dá em 8 ms
-R180 dobrada  415,744 contas   419.9 kB   7.30 ms  NÃO cabe na RAM  dá em 8 ms
+copia o LQR     1,184 contas     1.4 kB   0.02 ms, pior  0.03  cabe na RAM  dá em 8 ms
+R180          142,336 contas   144.4 kB   2.50 ms, pior  3.20  cabe na RAM  dá em 8 ms
+R180 dobrada  415,744 contas   419.9 kB   7.30 ms, pior  9.35  NÃO cabe na RAM  NÃO dá em 8 ms
 ```
 
-Dobrar os neurônios quase triplicou as contas. Repare que a memória acaba antes do tempo. É o normal no ESP32.
+Dobrar os neurônios quase triplicou as contas. Pela média, a dobrada parecia caber no prazo, com 7,30 ms. É o pior caso que derruba o robô, e ele passa de 9.
 
 A estimativa serve para redes de camadas cheias, como as nossas. Em redes muito pequenas o tempo de entrar e sair das funções pesa, e a conta fica otimista. Sempre termine medindo na placa.
 
@@ -122,7 +124,9 @@ A estimativa serve para redes de camadas cheias, como as nossas. Em redes muito 
 |---|---|---|---|
 | PID, LQR, filtro complementar | qualquer um | muito menos que 1 ms | sim, com folga |
 | Filtro de Kalman de 4 estados | com FPU | bem menos que 1 ms | sim |
-| Rede do R180, 8 bits | ESP32 | 2,5 ms, medido | sim, a cada 8 ms |
+| MPC linear do R180 | ESP32 | 0,7 ms, pior caso 2,6, medido | sim, a cada 4 ms |
+| MPC não linear do R180 | ESP32 | 1,6 ms, pior caso 4,1, medido | no limite: o ciclo é de 4 ms |
+| Rede do R180, 8 bits | ESP32 | 2,5 ms, pior caso 3,2, medido | sim, a cada 8 ms |
 | "Tem gente na foto?", 96 × 96 | S3 | 54 ms | sim, para decidir, não para equilibrar |
 | a mesma rede | ESP32 | 380 ms | só sem pressa |
 | Detector pequeno, 224 × 224 | S3 | mais de 7 por segundo | sim, seguir um objeto |

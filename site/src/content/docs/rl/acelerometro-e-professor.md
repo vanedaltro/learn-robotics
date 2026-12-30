@@ -362,7 +362,7 @@ O empurrão de lado, que parecia sem solução, caiu para 2% até no LQR. Ningu�
 
 Na rampa e na lombada, a rede **perde do LQR**. Na rampa são 2 a 4 robôs contra nenhum; na lombada, 4 a 6 contra 3. É pouco para dizer de quanto é a derrota, mas as três sementes apontam para o mesmo lado. O LQR com soma e mais peso no giro, que daqui em diante chamo de **LQR suave**, aceita ficar a 28 mm do ponto e se arrisca menos. A rede fica a uns 15 e paga por isso. O professor também perde 2 e 4% ali, e o aluno raramente passa do professor.
 
-O placar honesto: a rede ganha em posição e em corpo reto, empata no empurrão de lado, empata com o LQR nos robôs muito diferentes e, nestes 50 robôs, perde para ele na rampa e na lombada. (A próxima seção repete com 300: a derrota na rampa fica, a da lombada some.) Se o seu robô vai viver em rampa, leve o LQR.
+O placar honesto: a rede ganha em posição e em corpo reto, empata no empurrão de lado, empata com o LQR nos robôs muito diferentes e, nestes 50 robôs, perde para ele na rampa e na lombada. (A próxima seção repete com 300: a derrota na rampa fica, a da lombada some.) Com o que eu tinha naquele dia, um robô de rampa levaria o LQR.
 
 O código está em `sim/imu_env.py`, `sim/imu_teacher.py` e `sim/imu_train.py`, na [pasta do R180](https://github.com/vanedaltro/robotics_ros_mujoco_gazebo/tree/main/robotica-movel/r180).
 

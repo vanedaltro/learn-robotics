@@ -177,13 +177,13 @@ for atraso in range(4):
 3 amostras: nenhum K segura
 ```
 
-A janela de ganhos vai fechando. Com 60 ms de atraso não sobra nenhum ganho, e a culpa não é do controlador.
+A janela de ganhos vai fechando. Com 60 ms de atraso não sobra nenhum ganho. Nenhum ganho **deste tipo de controlador**, que só olha a medida de agora. Quem também leva em conta os comandos que já mandou aguenta mais.
 
 Ache um ganho que segure. Depois aumente o atraso e procure outro:
 
 <cena-3d nome="atraso-que-derruba"></cena-3d>
 
-No modelo linear do R180, com o PD de pitch amostrado a 4 ms **e um filtro de 10 ms no giroscópio**, a conta é parecida (simulação): 8 ms de atraso ainda ficam estáveis, com maior módulo 0,976, e 12 ms já não, com 1,013. Sem o filtro a folga é maior, como você vai ver no fim do capítulo. No MuJoCo, só com o PD, 8 ms funcionam e 12 ms oscilam sem parar. Por isso o orçamento do projeto é de 8 ms para IMU, filtro extra, cálculo e PWM juntos.
+No modelo linear do R180, com o PD de pitch amostrado a 4 ms **e um filtro de 10 ms no giroscópio**, a conta é parecida (simulação): 8 ms de atraso ainda ficam estáveis, com maior módulo 0,976, e 12 ms já não, com 1,013. Sem o filtro a folga é maior, como você vai ver no fim do capítulo. No MuJoCo, só com o PD, 8 ms funcionam e 12 ms oscilam sem parar. Por isso o orçamento desse PD é de 8 ms para IMU, filtro extra, cálculo e PWM juntos. O limite é do controle, e não do robô: com LQR, no piso plano, atrasos de até 12 ms não derrubaram nenhum de 100 robôs simulados, 20 ms derrubaram 7 e 28 ms, 47.
 
 :::note
 

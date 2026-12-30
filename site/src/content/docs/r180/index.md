@@ -7,7 +7,7 @@ O R180 cai se você não fizer nada. Ótimo, porque assim ele não deixa ningué
 
 A primeira parada é o [MuJoCo](/robo-real/mujoco/), o simulador onde o R180 vive. Vale saber de onde saem os números antes de confiar neles.
 
-Tudo acontece em simulação. Nada desta parte foi testado em hardware.
+Tudo acontece em simulação. O robô ainda não foi montado, e nenhum motor girou.
 
 **Antes de começar:** Lagrange, na Parte 4; PID e LQR, na Parte 5; Kalman, na Parte 6.
 

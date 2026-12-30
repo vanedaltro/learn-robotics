@@ -169,7 +169,7 @@ void setup() { Serial.begin(115200); }
 
 void loop() {
   float v = bateria();
-  Serial.printf("%.2f V%s\n", v, v < 6.6f ? "  pare e recarregue" : "");
+  Serial.printf("%.2f V%s\n", v, v < 6.4f ? "  pare e recarregue" : "");
   delay(1000);
 }
 ```
@@ -315,7 +315,7 @@ O firmware do R180 ainda não tem esta parte. Hoje ele conversa com o robô simu
 
 <summary>Resposta 2</summary>
 
-1.320 × 3 × 0,01 = 39,6. A 0,2 volta por segundo, 2,6: ora 2, ora 3, e a velocidade treme quase 40%. É por isso que baixa velocidade pede filtro ou medida do tempo entre bordas.
+1.320 × 3 × 0,01 = 39,6. A 0,2 volta por segundo, 2,6: ora 2, ora 3, e a velocidade treme quase 40%. É por isso que baixa velocidade pede filtro ou medida do tempo entre bordas. Se o robô se equilibra, prefira o tempo entre bordas: filtro atrasa, e [atraso derruba](/controle/amostragem-e-atraso/).
 
 </details>
 

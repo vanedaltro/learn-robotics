@@ -385,7 +385,7 @@ No ensaio do motor, multiplique o torque de treino por 0,3. A velocidade cai par
 
 <summary>O que aconteceu aqui</summary>
 
-O viscoso, $b$. O menor valor singular cai de 0,32 para 0,05, e a incerteza de $b$ cresce 19 vezes. A do atrito seco cresce perto de 4, e a da inércia também.
+O viscoso, $b$. O menor valor singular cai de 0,35 para 0,14, e a incerteza de $b$ cresce 19 vezes. A do atrito seco cresce perto de 4, e a da inércia também.
 
 A velocidade não passa mais de 1,1 rad/s. Tão devagar, atrito viscoso e atrito seco se parecem, e a conta não sabe a quem dar a culpa. No teste, o erro sobe de 0,029 para 0,071 N·m.
 

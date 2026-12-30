@@ -184,7 +184,7 @@ def estudar(caderno, semente=0, voltas=4000):
 
 Treinei com 50, 100, 200 e 400 aulas do professor. Três alunos de cada, 100 copos em lugares novos por aluno. As três últimas linhas são outros jeitos de montar o caderno, que já vou explicar.
 
-São 30 treinos. Com placa de vídeo, no meu computador, passou de quinze minutos.
+São 39 treinos: nas duas correções, cada aluno estuda quatro vezes. Com placa de vídeo, no meu computador, passou de quinze minutos.
 
 ```python
 """Quatro jeitos de montar o caderno, com o mesmo número de episódios."""
