@@ -1,5 +1,5 @@
 ---
-title: "8.20 · Modelos de mundo: treinar sonhando"
+title: "8.22 · Modelos de mundo: treinar sonhando"
 description: "O pêndulo cai uma vez, em menos de um segundo. Uma rede aprende a imitar o mundo, o piloto treina dentro dela e acorda sabendo equilibrar. Até o dia em que o sonho mente."
 ---
 
@@ -608,4 +608,4 @@ Preveja com a equação e treine a rede só na sobra: $s_{t+1}-\text{equação}(
 - Hafner, Pasukonis, Ba e Lillicrap, [Mastering Diverse Domains through World Models](https://arxiv.org/abs/2301.04104), 2023. É o DreamerV3.
 - Wu, Escontrela, Hafner, Goldberg e Abbeel, [DayDreamer](https://arxiv.org/abs/2206.14176), 2022. O sonho em robôs de verdade.
 
-**Próximo:** [8.21 · Quatro patas: ensinar um robô a trotar](/rl/quadrupede/)
+**Próximo:** [8.23 · Quatro patas: ensinar um robô a trotar](/rl/quadrupede/)

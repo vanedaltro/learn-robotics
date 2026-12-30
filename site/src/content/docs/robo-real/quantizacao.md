@@ -391,7 +391,7 @@ Três coisas que levei dali:
 
 ### A rede seguinte não perdoou
 
-Essa tabela me deixou confiante demais. A [rede que veio depois](/rl/acelerometro-e-professor/) é maior e mais precisa. Quantizei do mesmo jeito, com uma régua por camada, e soltei nos mesmos 1.800 robôs da prova, na lombada:
+Essa tabela me deixou confiante demais. A [rede que veio depois](/rl/memoria-do-ensaio/) é maior e mais precisa. Quantizei do mesmo jeito, com uma régua por camada, e soltei nos mesmos 1.800 robôs da prova, na lombada:
 
 | Versão | Quedas em 1.800 lombadas |
 |---|---:|
@@ -417,7 +417,7 @@ Medido em um ESP32 comum, de 240 MHz, com 200 decisões de cada versão, na prim
 
 Compare a segunda linha com a terceira: é a mesma conta, e só mudou **onde os pesos moram**. O processador passava dois terços do tempo esperando a flash. Quantizar não deixou só a conta mais barata. Deixou a rede pequena o bastante para morar perto.
 
-A rede seguinte ocupa 199 kB. O controlador inteiro leva 4,0 ms em média e 6,1 no pior caso, para um prazo de 8.
+A rede seguinte, a da [memória do ensaio](/rl/memoria-do-ensaio/), ocupa 199 kB. O controlador inteiro leva 4,0 ms em média e 6,1 no pior caso, para um prazo de 8.
 
 ## Quando 8 bits não bastam
 

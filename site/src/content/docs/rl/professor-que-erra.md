@@ -157,7 +157,7 @@ Cada um apareceu trocando uma peça por vez. E cada conserto foi no professor, n
 | corrigia pouco a posição nos robôs lentos | o professor usava a velocidade real, e a rede só tem a medida | 15% da velocidade do professor vem dos sensores |
 | caía subindo a rampa | a previsão do professor não sabia que havia rampa e via 177 mm/s que não existiam | contar a rampa na previsão e corrigir metade da posição na subida: de 18 para 10 quedas em 583 |
 
-Os dois do meio têm a mesma moral: **professor não pode decidir com base no que o aluno não enxerga**. Se a mesma cena, vista pelos olhos do aluno, tem duas respostas certas, ele aprende a média das duas. E a média pode ser a única resposta errada.
+Os dois do meio têm a mesma moral: **professor não pode decidir com base no que o aluno não enxerga**. Se a mesma cena, vista pelos olhos do aluno, tem duas respostas certas, ele aprende a média das duas. E a média pode ser a única resposta errada. O outro conserto é ajudar o aluno a enxergar mais, assunto do [próximo capítulo](/rl/memoria-do-ensaio/).
 
 ## Conserto que quebra outra coisa
 
@@ -245,4 +245,4 @@ Porque o próximo problema já está lá. No R180, cada conserto expôs a cena s
 
 </details>
 
-**Próximo:** [8.19 · RL offline: aprender com o que já está gravado](/rl/offline/)
+**Próximo:** [8.19 · R180 · Uma memória do ensaio inteiro](/rl/memoria-do-ensaio/)

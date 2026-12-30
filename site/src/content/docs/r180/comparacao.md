@@ -156,7 +156,7 @@ Eu começaria pelo LQR. Ele perde no gráfico de posição e ganha quando vário
 
 ### Esse placar envelheceu
 
-Ele é de 100 robôs, com o simulador ainda gentil e as redes ainda verdes. Meses depois refiz a prova com um robô mais realista, com motor por tensão, atrito seco e bateria fraca. Foram 10.200 ensaios por controle, com os clássicos reajustados e com mais sensores. A rede da última linha usa tudo o que a Parte 8 ensina:
+Ele é de 100 robôs, com o simulador ainda gentil e as redes ainda verdes. Meses depois refiz a prova com um robô mais realista, com motor por tensão, atrito seco e bateria fraca. Foram 10.200 ensaios por controle, com os clássicos reajustados e com mais sensores. A rede da última linha usa tudo o que a Parte 8 ensina, e a [prova final](/rl/prova-final/) está contada lá, cena por cena:
 
 | Controle | Quedas em 10.200 | Erro médio de posição |
 | --- | --- | --- |
