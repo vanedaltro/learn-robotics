@@ -168,6 +168,23 @@ Em português: no SIL o seu software pilota um robô de mentira. No HIL a sua pl
 
 O que este capítulo roda é só a simulação de uma fila em Python. Ela mostra o fenômeno, mas SIL exige o programa final, e HIL exige a placa.
 
+### Dois jeitos de fazer HIL
+
+No HIL clássico, o simulador anda no relógio da parede. Se a placa atrasa, o robô simulado cai, e você descobre. Dá trabalho: o computador também precisa cumprir prazo.
+
+No do R180, **o simulador espera a placa**. Ele manda as leituras, para o tempo, recebe o comando e só então anda mais um passo.
+
+| | Simulador que espera | Em tempo real |
+|---|---|---|
+| a conta em C está certa? | sim, pega | sim, pega |
+| quanto tempo a placa leva? | mede | mede |
+| mensagem estragada, repetida ou perdida | sim, pega | sim, pega |
+| o robô cai quando a resposta atrasa? | **não vê** | sim, pega |
+
+Comece pelo que espera, porque ele separa erro de conta de erro de relógio. Só não anuncie que o robô aguenta o atraso: ali ele nunca existiu.
+
+**E desconfie do computador.** Nas minhas primeiras medidas a demora parecia da placa. Era o sistema operacional, que levava uns 5 ms para acordar o simulador. Com o computador ocupado de propósito, 213 de 1.000 decisões passaram de 8 ms. Com prioridade de tempo real para o programa, nenhuma passou. Meça as duas pontas antes de acusar o chip.
+
 ### Um roteiro que cabe numa tarde
 
 1. Grave uma trajetória de referência sem falha nenhuma.

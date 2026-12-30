@@ -5,7 +5,7 @@ description: "O texto diz que o EKF corrige a pose com a IMU e você travou em t
 
 "O EKF corrige a pose com a IMU." Três palavras estranhas em uma frase só. Aqui cada uma vira uma linha, e o número ao lado leva ao capítulo que a explica de verdade.
 
-São 120 termos. Para achar um deles, use a busca do navegador, com Ctrl+F ou ⌘F. Se o que travou você foi uma **letra** de fórmula, vá aos [símbolos e unidades](/apendices/simbolos/).
+São 134 termos. Para achar um deles, use a busca do navegador, com Ctrl+F ou ⌘F. Se o que travou você foi uma **letra** de fórmula, vá aos [símbolos e unidades](/apendices/simbolos/).
 
 ## A
 
@@ -19,6 +19,7 @@ São 120 termos. Para achar um deles, use a busca do navegador, com Ctrl+F ou �
 | **Árvore de comportamento** | jeito de organizar decisões em sequência e em plano B, sem um emaranhado de setas | [9.6](/robo-real/arvore-de-comportamento/) |
 | **Atenção** | mecanismo em que cada pedaço da imagem ou da frase decide para quais outros olhar | [11.5](/visao/vision-transformer/) |
 | **Atraso** | tempo entre o que aconteceu e a reação do comando. Come a estabilidade | [5.5](/controle/amostragem-e-atraso/) |
+| **Atrito seco** | resistência que existe até com a roda parada e quase não muda com a velocidade | [2.2](/fisica/rampa-atrito-e-mola/) |
 | **Autovalor** | quanto uma matriz estica uma direção que ela não gira. Num sistema, diz se ele acalma ou explode | [1.12](/matematica/autovalores-e-svd/) |
 
 ## B
@@ -40,6 +41,7 @@ São 120 termos. Para achar um deles, use a busca do navegador, com Ctrl+F ou �
 | **Cinemática inversa** | da posição da ponta para os ângulos. Pode ter duas respostas, ou nenhuma | [4.4](/bracos/cinematica-inversa/) |
 | **Cone de atrito** | as direções em que uma força empurra sem escorregar | [4.12](/bracos/vinculos/) |
 | **Convolução** | passar o mesmo filtro pequeno pela imagem ou pelo sinal inteiro | [11.2](/visao/redes-convolucionais/) |
+| **Correção de viés** | descontar, no viés de cada neurônio, o erro médio que o arredondamento deixou | [9.15](/robo-real/quantizacao/) |
 | **Covariância** | quanto duas incertezas andam juntas | [6.2](/estimacao/bayes-e-covariancia/) |
 | **Crítico** | a rede que dá nota para a situação, enquanto a política escolhe a ação | [8.7](/rl/gradiente-de-politica/) |
 | **Currículo** | treinar do fácil para o difícil | [8.15](/rl/memoria-e-curriculo/) |
@@ -48,6 +50,7 @@ São 120 termos. Para achar um deles, use a busca do navegador, com Ctrl+F ou �
 
 | Termo | O que é | Capítulo |
 |---|---|---|
+| **DAgger** | imitar com o aluno no volante: ele erra, o professor anota o que faria, e o aluno estuda de novo | [8.15](/rl/memoria-e-curriculo/) |
 | **Denavit–Hartenberg (DH)** | receita de quatro números por junta para descrever um braço | [4.7](/bracos/denavit-hartenberg/) |
 | **Deriva** | erro pequeno que se soma sem parar, como o do giroscópio | [6.3](/estimacao/imu/) |
 | **Derivada** | a velocidade com que uma coisa muda | [1.7](/matematica/derivadas/) |
@@ -71,6 +74,7 @@ São 120 termos. Para achar um deles, use a busca do navegador, com Ctrl+F ou �
 |---|---|---|
 | **Feedforward** | o comando calculado antes de o erro aparecer | [5.3](/controle/feedforward/) |
 | **FOC** | controle de campo orientado: faz o motor brushless obedecer em torque | [9.9](/robo-real/foc/) |
+| **Folga** | ângulo que o motor gira antes de o dente da engrenagem encostar e mover a roda | [2.6](/fisica/eletricidade-e-motor/) |
 | **Força contraeletromotriz** | tensão que o motor gera ao girar e que segura a própria corrente | [9.7](/robo-real/motores-e-baterias/) |
 | **Fourier** | separar um sinal nas frequências que o formam | [5.7](/controle/fourier/) |
 | **Função de transferência** | a relação entre entrada e saída, escrita com a letra s | [2.10](/fisica/laplace/) |
@@ -79,6 +83,7 @@ São 120 termos. Para achar um deles, use a busca do navegador, com Ctrl+F ou �
 
 | Termo | O que é | Capítulo |
 |---|---|---|
+| **GAE** | mistura de surpresas de vários passos que estima a vantagem de uma ação | [8.8](/rl/ppo/) |
 | **Gazebo** | simulador de robôs muito usado com ROS 2 | [9.1](/robo-real/ros2-e-gazebo/) |
 | **GPIO** | pino de entrada ou saída comum da placa | [9.17](/robo-real/pinos-e-barramentos/) |
 | **Gradiente** | a direção em que uma função de várias variáveis sobe mais depressa | [1.11](/matematica/varias-variaveis/) |
@@ -103,6 +108,7 @@ São 120 termos. Para achar um deles, use a busca do navegador, com Ctrl+F ou �
 | **IMU** | chip com giroscópio e acelerômetro | [6.3](/estimacao/imu/) |
 | **Inércia (momento de)** | a preguiça de um corpo para começar ou parar de girar | [2.4](/fisica/rotacao-e-torque/) |
 | **Integral** | a soma de muitos pedacinhos | [1.10](/matematica/integrais/) |
+| **Intervalo de confiança** | faixa de valores que combinam com o que você mediu | [1.15](/matematica/estatistica/) |
 | **IoU** | quanto duas caixas se sobrepõem, de 0 a 1 | [11.3](/visao/yolo/) |
 
 ## J
@@ -174,6 +180,8 @@ São 120 termos. Para achar um deles, use a busca do navegador, com Ctrl+F ou �
 | **Ponte H** | quatro chaves que deixam o motor girar para os dois lados | [9.17](/robo-real/pinos-e-barramentos/) |
 | **Pose** | posição e orientação juntas | [3.1](/robos-moveis/referenciais-no-plano/) |
 | **PPO** | algoritmo de RL que melhora a política em passos curtos, com um limite de mudança | [8.8](/rl/ppo/) |
+| **Preditor** | calcula onde o robô vai estar quando o comando chegar, para compensar o atraso | [5.5](/controle/amostragem-e-atraso/) |
+| **Professor privilegiado** | controlador que, no simulador, sabe o que o robô não mede, e dá as respostas para a rede imitar | [8.16](/rl/acelerometro-e-professor/) |
 | **Programação quadrática (QP)** | achar o melhor comando com custo quadrático e limites retos | [5.12](/controle/programacao-quadratica/) |
 | **PWM** | ligar e desligar tão rápido que o motor sente só a média | [9.14](/robo-real/microcontrolador/) |
 
@@ -215,7 +223,10 @@ São 120 termos. Para achar um deles, use a busca do navegador, com Ctrl+F ou �
 
 | Termo | O que é | Capítulo |
 |---|---|---|
+| **Tarefa** | programa que roda ao lado de outros no mesmo chip, cada um com a sua prioridade | [9.13](/robo-real/cpp-tarefas/) |
 | **Taylor** | trocar uma função complicada por uma soma simples perto de um ponto | [1.9](/matematica/exponencial-e-taylor/) |
+| **Teste do sinal** | compara dois controladores só nos ensaios em que um dos dois falhou | [1.15](/matematica/estatistica/) |
+| **Torque contínuo** | o que o motor aguenta o dia inteiro sem passar do calor. O de pico é maior e dura instantes | [9.7](/robo-real/motores-e-baterias/) |
 | **Torque** | a força que gira: força vezes a distância até o eixo | [2.4](/fisica/rotacao-e-torque/) |
 | **Torque calculado** | usar o modelo do braço para cancelar o peso e a inércia, e deixar o PD só com o resto | [5.3](/controle/feedforward/) |
 | **Transformer** | rede feita de camadas de atenção | [11.5](/visao/vision-transformer/) |
@@ -231,6 +242,9 @@ São 120 termos. Para achar um deles, use a busca do navegador, com Ctrl+F ou �
 
 | Termo | O que é | Capítulo |
 |---|---|---|
+| **Validação e teste** | validação escolhe a versão; teste, em ensaios novos, dá o resultado que se anuncia | [8.10](/rl/recompensa-e-ambiente/) |
+| **Valor-p** | chance de a sorte sozinha dar uma diferença deste tamanho ou maior, se nada tivesse mudado | [1.15](/matematica/estatistica/) |
+| **Vantagem** | quanto uma ação foi melhor que o esperado naquele estado | [8.7](/rl/gradiente-de-politica/) |
 | **Vínculo** | uma ligação que proíbe algum movimento e cobra uma força por isso | [4.12](/bracos/vinculos/) |
 | **VTOL** | aeronave que sobe na vertical e voa como avião | [V17](/voo/vtol/) |
 

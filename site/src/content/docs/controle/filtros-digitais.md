@@ -269,6 +269,12 @@ Ele precisa conhecer o **futuro**. Serve para o gráfico do relatório e nunca p
 5. **Ruído espalhado?** Passa-baixa, com o corte mais alto que ainda resolve.
 6. **Teste na malha fechada.** Gráfico bonito não é prova.
 
+:::caution
+
+**Nem todo sinal ruidoso pede filtro.** No R180, a velocidade da roda serve para descontar o que o motor perde ao girar. O encoder dá saltos feios, e a tentação de alisar é grande. Um filtro de 10 ms ali levou as quedas na rampa de 11 para 20, em 100 robôs simulados com LQR. O salto se cancela sozinho na média; o atraso, não.
+
+:::
+
 ## Onde isso falha
 
 - **Filtro não desfaz mentira de amostragem.** Se o tremor passou de Nyquist, ele já entrou com outra frequência. Filtre antes, na eletrônica ou lendo mais rápido.

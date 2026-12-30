@@ -133,6 +133,19 @@ A da estimativa. Sem vento, ela vai de 1,28 para 4,07 cm, mais que o triplo. O e
 
 O ensaio recebe uma orientação externa completa, a 20 Hz, algo que um estúdio de captura oferece e um quintal não. A física usa ângulos de Euler, que quebram com o nariz a 90°. E a construção da atitude falha se a força pedida ficar paralela ao eixo x do mundo.
 
+### E se o rádio sumir no meio do voo?
+
+Num carrinho, o plano de emergência é zerar os motores. No ar, zerar os motores **é** o acidente. Decida antes, por escrito:
+
+| O que sumiu | O que fazer |
+|---|---|
+| o comando do piloto | parar no lugar por alguns segundos e depois descer devagar |
+| a posição, mas a IMU está boa | nivelar e descer, aceitando ser levado pelo vento |
+| a IMU | não há o que equilibrar: corte, e torça para não haver ninguém embaixo |
+| já está no chão, ou de cabeça para baixo | corte na hora |
+
+Por isso ninguém voa sobre gente. E teste cada linha no simulador antes: um plano de emergência que nunca rodou é só uma intenção.
+
 ## Treino rápido
 
 1. Parado no chão, quanto marca o acelerômetro?

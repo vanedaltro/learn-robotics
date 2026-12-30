@@ -27,6 +27,8 @@ E existem três memórias, que muita loja mistura em um número só:
 | **PSRAM** | fotos da câmera, redes grandes | mais lenta, fica fora do chip |
 | **Flash** | o programa e tudo que não muda | lenta, mas não apaga ao desligar |
 
+No ESP32 original, a RAM interna ainda se divide em duas. A **RAM de dados** guarda qualquer coisa. A **RAM de instruções** foi feita para programa, e só entrega **4 bytes por vez**, em endereço múltiplo de 4. Peça um byte sozinho e o chip reinicia. Mesmo assim, ela salva: quando os pesos da minha rede não couberam na de dados, pus 43 kB nela e li de quatro em quatro.
+
 ## Os chips da família
 
 | Chip | Núcleos e relógio | RAM interna | Pinos | Rádio | Destaque |
@@ -153,6 +155,12 @@ flowchart LR
 ```
 
 Se o computador sumir, o ESP32 para o robô. Essa regra fica no ESP32, claro.
+
+### Conta pesada não precisa rodar todo ciclo
+
+A rede atual do R180 tem uma parte que resume o passado, e ela muda devagar. Por isso roda uma vez a cada quatro decisões. Três decisões levam 3,5 ms, e a quarta, 5,4. A média, 4,0 ms, não conta essa história: o prazo tem de caber a **quarta**.
+
+O MPC não linear sofreu com isso. Ele decide a cada 4 ms, e quando a conta pesada cai no mesmo ciclo o tempo chega a 4,1. O remédio é fatiar: um quarto da conta em cada decisão, e todas ficam parecidas. Ainda não fiz.
 
 ## Dois núcleos, muitas tarefas
 

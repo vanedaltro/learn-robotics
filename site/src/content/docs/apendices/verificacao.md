@@ -155,6 +155,22 @@ Deu negativo? Pergunte se pode. Uma força normal negativa num piso que não gru
 | 77 | [X11 · CFD: do balanço de fluxo à turbulência](/aprofundamentos/cfd/) | Passo pela metade, erro dividido por quatro. Ordem do método? | 2 |
 | 83 | [X11 · CFD: do balanço de fluxo à turbulência](/aprofundamentos/cfd/) | Empuxos de 10,8, 10,2 e 10,05 N. Extrapole com ordem 2 e razão 2. | 10 |
 
+## Mais nove, da prática com o R180
+
+Estas chegaram depois e não estão no pacote.
+
+| Capítulo | Pergunta | Resposta |
+|---|---|---:|
+| [1.14 · Probabilidade](/matematica/probabilidade/) | Cinco leituras independentes, desvio de 2 mm cada. Desvio da média em mm? | 0,894 |
+| [1.15 · Estatística](/matematica/estatistica/) | Só A caiu em 11 robôs e só B em 3. Valor-p do teste do sinal? | 0,057 |
+| [5.5 · Amostragem e atraso](/controle/amostragem-e-atraso/) | O erro cresce a 18,7 s⁻¹. Por quanto se multiplica em 60 ms sem comando? | 3,071 |
+| [5.10 · LQR](/controle/lqr/) | Desvio aceitável de 5 cm. Peso pela regra de Bryson? | 400 |
+| [6.5 · EKF](/estimacao/ekf/) | Um passo prevê $x+d\cos\psi$, com d = 0,1 m e ψ = 30°. Derivada em relação a ψ, em m? | −0,05 |
+| [7.2 · Conheça o R180](/r180/conheca-o-r180/) | 25 mN·m em cada uma das duas rodas de 30 mm. Empurrão total em N? | 1,667 |
+| [8.5 · Redes neurais](/rl/redes-neurais/) | Rede de 4 entradas, duas camadas de 32 e 1 saída. Quantos números? | 1249 |
+| [9.7 · Motores e baterias](/robo-real/motores-e-baterias/) | 35 mN·m com 21 contínuos e T = 4 s, do frio. Segundos até o limite de calor? | 1,785 |
+| [9.15 · Quantização](/robo-real/quantizacao/) | Maior peso de 0,80 em 8 bits, sem potência de 2. Passo? | 0,0063 |
+
 ## Mais ensaios no pacote
 
 - `ensaios.py`: seis experiências curtas, sobre CFD, PPO, fechamento de volta, degraus, prazos e frenagem.

@@ -308,11 +308,17 @@ A contra-eletromotriz age como um freio viscoso, com coeficiente $b_e$: com a me
 
 E isso derruba robô. O controlador do R180 foi projetado para receber *torque*. Quando a gente passou a mandar *tensão* proporcional, sem compensar o freio elétrico, o modelo ficou instável, e no MuJoCo ele caiu em cerca de 7 s. A correção é a última linha de conta do código: ler a rotação no encoder e somar os volts que a contra-eletromotriz vai comer. Com ela, o robô simulado voltou a ficar de pé por 20 s.
 
+Essa linha pede três cuidados no programa da placa:
+
+- **Use a leitura mais nova do encoder, sem filtro.** Um filtro de 10 ms nessa velocidade fez as quedas do R180 na rampa irem de 11 para 20 em 100, com o LQR.
+- **Meça a bateria.** Metade da carga, menos volts, menos torque para o mesmo comando.
+- **Some o atrito seco.** Um redutor parado resiste, e o comando pequeno some ali dentro.
+
 Tudo isso é simulação. A inércia do rotor não está no datasheet; dentro da faixa que a gente supôs, refletida pela redução ela fica de 5 a 12 vezes maior que a da própria roda. O modelo completo está em [O modelo: por que ele cai](/r180/modelo/).
 
 ## Onde isso falha
 
-Motor quente tem mais resistência e menos torque. Bateria cai de tensão quando você puxa corrente. Motores sem escovas (BLDC) têm três bobinas comutadas por eletrônica; este modelo descreve bem o comportamento *médio* deles, não as ondulações a cada comutação. E $k_t$ deixa de ser constante quando o ferro satura. Mais em [Motores, transmissões e baterias](/robo-real/motores-e-baterias/) e em [Motor brushless](/robo-real/motor-brushless/).
+Motor quente tem mais resistência e menos torque, e por isso o torque de [pico não é o contínuo](/robo-real/motores-e-baterias/#pico-ou-contínuo-o-motor-também-cansa). Bateria cai de tensão quando você puxa corrente. Motores sem escovas (BLDC) têm três bobinas comutadas por eletrônica; este modelo descreve bem o comportamento *médio* deles, não as ondulações a cada comutação. E $k_t$ deixa de ser constante quando o ferro satura. Mais em [Motores, transmissões e baterias](/robo-real/motores-e-baterias/) e em [Motor brushless](/robo-real/motor-brushless/).
 
 ## Treino rápido
 

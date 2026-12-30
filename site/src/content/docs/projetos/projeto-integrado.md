@@ -202,6 +202,8 @@ torque até  3 N m   recupera até 22.5 graus
 
 Repare: com 30° o controle **pediu** 15,7 N·m, mas um motor de 5 N·m ainda resolve. Saturar não é cair. Já com 3 N·m, os mesmos 30° terminam no chão.
 
+Esse torque é o de **pico**, que o motor só segura por instantes. Para comprar, confira também o contínuo, com a conta de [Motores e baterias](/robo-real/motores-e-baterias/#pico-ou-contínuo-o-motor-também-cansa).
+
 Solte você mesmo. As linhas vermelhas são o limite do motor, a curva cinza é o que o controle pediu e a turquesa é o que o motor entregou.
 
 <cena-3d nome="vassoura-com-joelho"></cena-3d>

@@ -147,6 +147,61 @@ O preço vem no sentido contrário: a inércia do motor, vista da roda, é **mul
 
 Engrenagem de verdade também tem folga e torce. A torção $\delta=\theta_{motor}/N-\theta_{roda}$ age como uma mola com amortecedor no meio da transmissão, com torque $k_s\delta+b_s\dot\delta$, em que $k_s$ é a dureza da transmissão e $b_s$ o amortecimento dela. Se o controlador for rápido demais, ele começa a conversar com essa mola em vez de conversar com a roda.
 
+## Pico ou contínuo? O motor também cansa
+
+Você consegue subir um lance de escada correndo. Vinte andares, não. O motor é igual: aguenta um torque alto por instantes e um bem menor o dia inteiro. No catálogo, são o **torque de pico** e o **torque contínuo**.
+
+Quem separa os dois é o calor. O enrolamento esquenta com $Ri^2$. Como o torque é proporcional à corrente, o calor cresce com o **quadrado** do torque: dobrou o torque, quadruplicou o calor. E o cobre esfria devagar, com uma constante de tempo $T$.
+
+Chame de $q$ o quanto do orçamento de calor já foi gasto: 0 é motor frio, 1 é o limite. Com torque $\tau$ e torque contínuo $\tau_c$:
+
+$$
+\dot q=\frac{(\tau/\tau_c)^2-q}{T}
+$$
+
+Confira os extremos. No torque contínuo, $q$ vai para 1 e para lá, exatamente no limite. Acima dele, passaria de 1.
+
+**Na mão.** No R180, uso pico de 35 mN·m, contínuo de 21 e $T=4$ s. A 35, $(35/21)^2=2{,}78$. Do frio, $q=2{,}78\,(1-e^{-t/4})$, e chega a 1 quando $t=-4\ln(1-1/2{,}78)\approx1{,}8$ s. É esse o fôlego: menos de dois segundos.
+
+O programa da placa faz essa conta a cada ciclo e vai baixando o limite antes de chegar em 1:
+
+```python
+PICO, CONTINUO, T_CALOR = 0.035, 0.021, 4.0      # N·m, N·m, s
+
+def limite(calor):
+    """Pico inteiro até 80% do calor. Dali desce em linha reta até o contínuo."""
+    folga = np.clip((1 - calor) / 0.2, 0, 1)
+    return CONTINUO + (PICO - CONTINUO) * folga
+
+def esforco(pedido, segundos, h=0.004):
+    calor, historia = 0.0, []
+    for k in range(round(segundos / h)):
+        torque = min(pedido(k * h), limite(calor))
+        calor += h * ((torque / CONTINUO) ** 2 - calor) / T_CALOR
+        historia.append((torque, calor))
+    return np.array(historia)
+
+sempre = esforco(lambda t: 0.035, 10)
+trancos = esforco(lambda t: 0.035 if t % 1 < 0.2 else 0.005, 10)   # 0,2 s de força a cada segundo
+for nome, h in (("35 mN·m sem parar", sempre), ("trancos de 0,2 s", trancos)):
+    print(f"{nome:18} maior calor {h[:, 1].max():.2f}   torque eficaz {1000 * np.sqrt(np.mean(h[:, 0]**2)):.1f} mN·m   teto no fim {1000 * limite(h[-1, 1]):.0f} mN·m")
+```
+
+```
+35 mN·m sem parar  maior calor 1.00   torque eficaz 24.1 mN·m   teto no fim 21 mN·m
+trancos de 0,2 s   maior calor 0.60   torque eficaz 16.3 mN·m   teto no fim 35 mN·m
+```
+
+Quem pede força sem parar acaba no torque contínuo. Quem pede em trancos curtos quase não esquenta e tem o pico sempre à mão. Um robô que se equilibra é do segundo tipo, e por isso o pico vale tanto: quando cortei o R180 em 25 mN·m, a rede que treinou com 35 foi de 2 para 18 quedas em 60 rampas, e de 6 para 24 em 60 lombadas. Tudo na simulação.
+
+Para escolher um motor, olhe os dois números. O maior torque do ensaio tem de caber no pico. E o **torque eficaz**, a raiz da média dos quadrados, tem de caber no contínuo.
+
+:::caution
+
+Os 35, os 21 e os 4 s do R180 são hipóteses minhas, tiradas da regra do fabricante de usar até um quarto do torque travado. Meça no seu motor antes de confiar.
+
+:::
+
 ## O motor de três fios
 
 Esta parte é um resumo, para você reconhecer os nomes no manual do driver. Os [dois](/robo-real/motor-brushless/) [próximos](/robo-real/foc/) capítulos explicam cada um com calma.
@@ -167,7 +222,7 @@ Os termos com $\omega_e$ aparecem porque os eixos giram. Se $L_d=L_q$ e você ma
 
 ## Onde isso falha
 
-O modelo ignora aquecimento, e a resistência do cobre sobe perto de 0,4% por grau. Ele também não vê a ondulação do PWM. E a reta da bateria só serve para um ensaio curto: a curva real despenca no fim da carga.
+O modelo elétrico ignora que a resistência do cobre sobe perto de 0,4% por grau, e o de calor trata o motor inteiro como uma peça só, quando o cobre esquenta muito antes da carcaça. Ele também não vê a ondulação do PWM. E a reta da bateria só serve para um ensaio curto: a curva real despenca no fim da carga.
 
 ## Treino rápido
 

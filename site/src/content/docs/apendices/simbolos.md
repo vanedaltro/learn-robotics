@@ -107,6 +107,8 @@ Curso e rumo são primos, não gêmeos. O rumo $\psi$ diz para onde o nariz apon
 | $\pi(a\mid s)$ | política: probabilidade de cada ação em cada estado |
 | $\gamma$ | desconto, entre 0 e 1 |
 | $V(s)$, $Q(s,a)$ | valor do estado, valor da ação naquele estado |
+| $A(s,a)$ | vantagem: quanto a ação foi melhor que o esperado |
+| $\lambda$ | quanto o GAE confia nas notas medidas, entre 0 e 1 |
 | $\theta$ | parâmetros da rede, e não um ângulo |
 | $\varepsilon$ | chance de explorar, ou limite de corte no PPO |
 
@@ -126,6 +128,10 @@ Algumas têm três ou quatro. A vida está cara para todo mundo.
 | $\tau$ | torque; constante de tempo | N·m ou s |
 | $\gamma$ | desconto; ângulo de trajetória em voo; ângulo de um triângulo; ganho de adaptação no controle adaptativo | capítulo |
 | $\delta$ | ângulo de esterço de um carro; com índice, superfície de um avião; antes de outra letra, desvio pequeno; surpresa da diferença temporal em reforço | $\delta x$ é desvio, $\delta_e$ é profundor |
+| $\lambda$ | autovalor; multiplicador em otimização; taxa de quedas por hora em [estatística](/matematica/estatistica/); amortecimento da inversa no [Jacobiano](/bracos/jacobiano/); mistura do GAE no [PPO](/rl/ppo/) | em reforço fica entre 0 e 1; multiplicador vem ao lado de uma restrição |
+| $\sigma$ | desvio-padrão; valor singular; tensão mecânica em um material | a unidade: a da medida, a da matriz, ou Pa |
+| $\mu$ | atrito; média de uma distribuição | atrito multiplica uma força normal |
+| $A$ | matriz da dinâmica; área; vantagem, em reforço | vantagem depende de estado e ação, como em $A(s,a)$ |
 | $\kappa$ | escorregamento do pneu; curvatura do caminho | escorregamento não tem unidade, curvatura vem em 1/m |
 | $\eta$ | rendimento; tamanho do passo em otimização e aprendizado | potência ou gradiente por perto |
 | $\rho$ | densidade; distância até o alvo na navegação; razão de probabilidades no PPO | kg/m³, m, ou sem unidade |

@@ -74,16 +74,22 @@ def corpo_para_mundo(phi, theta, psi):
     Rz = np.array([[cz, -sz, 0], [sz, cz, 0], [0, 0, 1]])
     return Rz @ Ry @ Rx
 
-def voar(controlador, x0, massa_real=m, teto=6, duracao=5, desvio_do_ruido=0):
+def voar(controlador, x0, massa_real=m, teto=6, duracao=5, desvio_do_ruido=0, motor=0, atraso=0):
     h = 0.002
     gerador = np.random.default_rng(63)
     x = np.array(x0, dtype=float)
     estados, pico = [x], 0
+    giram = np.full(4, m * g / 4)                       # empuxo que os rotores já fazem
+    fila = [giram] * round(atraso / h)                  # comandos a caminho dos motores
     for k in range(round(duracao / h)):
         medido = x + gerador.normal(0, desvio_do_ruido, 12)
         desvio = controlador(medido, h)
         empuxos = np.linalg.solve(mistura, [m * g, 0, 0, 0] + desvio)
         empuxos = np.clip(empuxos, 0, teto)
+        fila.append(empuxos)
+        empuxos = fila.pop(0)
+        giram = giram + h / motor * (empuxos - giram) if motor else empuxos
+        empuxos = giram
         pico = max(pico, empuxos.max())
         forca, *torque = mistura @ empuxos
         phi, theta, psi = x[6:9]
@@ -97,7 +103,7 @@ def voar(controlador, x0, massa_real=m, teto=6, duracao=5, desvio_do_ruido=0):
     return np.array(estados), pico
 ```
 
-O estado tem 12 números: posição, velocidade, ângulos e velocidade angular. O alvo é sempre a origem. Os motores aqui respondem na hora, sem o atraso do capítulo [V1](/voo/empuxo-e-mistura/).
+O estado tem 12 números: posição, velocidade, ângulos e velocidade angular. O alvo é sempre a origem. Os motores aqui respondem na hora, a não ser que você passe `motor` (a constante de tempo do capítulo [V1](/voo/empuxo-e-mistura/)) ou `atraso`, os dois em segundos.
 
 ## Primeiro jeito: uma malha dentro da outra
 
@@ -228,7 +234,7 @@ teto de 3,4 N | erro máximo após 2 s: 0.005 m | pico por rotor: 3.4 N
 queda prevista com +20%: 0.68 m
 ```
 
-Ruído e motor fraco mal fizeram cócegas. A massa afundou o drone 69 cm, e a última linha explica. O LQR é uma mola: só empurra para cima se houver erro. Para gerar os 2,354 N que faltam com um ganho de 3,464 N/m, ele **precisa** ficar 0,68 m abaixo do alvo. Aumentar o ganho diminui o buraco e nunca o fecha.
+Ruído e motor fraco mal fizeram cócegas, e mais adiante vem um estrago que ele não perdoa. A massa afundou o drone 69 cm, e a última linha explica. O LQR é uma mola: só empurra para cima se houver erro. Para gerar os 2,354 N que faltam com um ganho de 3,464 N/m, ele **precisa** ficar 0,68 m abaixo do alvo. Aumentar o ganho diminui o buraco e nunca o fecha.
 
 Quem fecha é a [parte integral](/controle/pid/): some o erro de altura ao longo do tempo e use essa memória para achar o empuxo que falta.
 
@@ -257,6 +263,35 @@ ganho integral 2 | pior altura: -0.512 m | depois de 15 s: 0.001 m
 ```
 
 Ele ainda cai meio metro antes de aprender. Se você souber o peso da carga, some direto no empuxo ([feedforward](/controle/feedforward/)). Se não souber, estime: é [identificação de parâmetros](/estimacao/identificacao/).
+
+## E se tudo atrasar um pouco?
+
+Falta o estrago mais comum no mundo de verdade. O rotor demora para mudar de velocidade, e a leitura demora para virar comando. Dê a cada rotor uma constante de tempo e ponha uma fila antes dele:
+
+```python
+longe = np.zeros(12)
+longe[:3] = [1, 0, -0.5]
+for motor, atraso in ((0, 0), (0.08, 0), (0.08, 0.02), (0.08, 0.04)):
+    for nome, controlador in (("cascata", cascata), ("LQR", lqr)):
+        estados, _ = voar(controlador, longe, motor=motor, atraso=atraso)
+        inclinacao = np.degrees(np.abs(estados[:, 6:8]).max())
+        fim = np.linalg.norm(estados[-500:, :3], axis=1).max()
+        situacao = "chega" if fim < 0.1 else "não assenta" if inclinacao < 85 else "capota"
+        print(f"rotor {1000 * motor:3.0f} ms, atraso {1000 * atraso:3.0f} ms | {nome:7} | {situacao}")
+```
+
+```text
+rotor   0 ms, atraso   0 ms | cascata | chega
+rotor   0 ms, atraso   0 ms | LQR     | chega
+rotor  80 ms, atraso   0 ms | cascata | chega
+rotor  80 ms, atraso   0 ms | LQR     | chega
+rotor  80 ms, atraso  20 ms | cascata | chega
+rotor  80 ms, atraso  20 ms | LQR     | não assenta
+rotor  80 ms, atraso  40 ms | cascata | não assenta
+rotor  80 ms, atraso  40 ms | LQR     | capota
+```
+
+O LQR que ria do ruído não aguenta 20 ms de fila somados a um rotor de 80 ms. A cascata, mais mansa, ainda chega. Nenhum dos dois foi projetado sabendo do atraso. O conserto é contar com ele, com o rotor como estado a mais e com a [previsão da fila](/controle/amostragem-e-atraso/#contar-com-o-que-já-está-a-caminho), ou aceitar ganhos menores.
 
 ## O mesmo teste em outros robôs
 
