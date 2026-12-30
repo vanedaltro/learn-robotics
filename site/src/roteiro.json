@@ -198,6 +198,8 @@
    "rl/rede-unica",
    "rl/memoria-e-curriculo",
    "rl/acelerometro-e-professor",
+   "rl/robo-realista",
+   "rl/professor-que-erra",
    "rl/offline",
    "rl/modelos-de-mundo",
    "rl/quadrupede"
