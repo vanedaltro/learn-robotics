@@ -115,12 +115,10 @@ A rede é a `corpo_imu_memoria_ladeira_ppo_0`, em 8 bits: a que passou na prova 
 | Na placa, pela USB | Rede | MPC | NMPC |
 |---|---:|---:|---:|
 | conta, em média | 4,1 ms | 0,7 ms | 1,5 ms |
-| conta, pior caso | 4,7 ms | 2,6 ms\* | 2,3 ms |
+| conta, pior caso | 5,6 ms | 1,6 ms | 2,4 ms |
 | ciclo de decisão | 8 ms | 4 ms | 4 ms |
 
 A conta da memória é dividida entre quatro decisões, para nenhuma ficar lenta. Antes disso, uma em cada quatro chegava a 6,3 ms com a rede e a 4,1 com o NMPC.
-
-\* Medido antes da divisão.
 
 Quedas em 10 travessias do parque com cada um, no acelerador máximo, com o C no computador e a rede anterior, `corpo_imu_degrau_ppo_2`:
 
@@ -145,11 +143,11 @@ Em um ESP32 WROOM-32, pela USB a 921.600 bps:
 | conta da rede, com estimativa, memória e comandos | 4,1 ms |
 | conta do LQR ou do PID, sem a memória | 0,07 ms |
 | espera pela placa em 8 ms de simulação, com a rede | 7,4 ms |
-| 99% dessas esperas ficam até | 8,1 ms |
-| espera em 8 ms com o LQR, que conversa duas vezes (PID e MPC são parecidos) | 5,9 ms |
-| espera em 8 ms com o NMPC | 6,8 ms |
+| 99% dessas esperas ficam até | 7,9 ms |
+| espera em 8 ms com o LQR, o PID ou o MPC, que conversam duas vezes | 5,8 a 5,9 ms |
+| espera em 8 ms com o NMPC | 6,7 ms |
 
-Foram 2.000 decisões da rede e 1.000 de cada clássico, em 30/12/2026, com o computador ocupado, e todas as respostas bateram com as do C no computador. Com a rede, 1,4% das esperas passa de 8 ms. Antes de dividir a memória eram 25%, em 8.000 decisões. No robô real as mensagens somem, e fica só a conta, de até 4,7 ms.
+Foram 4.000 decisões da rede e 1.000 de cada clássico, em 30/12/2026, e todas as respostas bateram com as do C no computador. Com a rede, 0,4% das esperas passa de 8 ms, ou 1,4% com o computador muito ocupado. Antes de dividir a memória eram 25%, em 8.000 decisões. No robô real as mensagens somem, e fica só a conta, de até 5,6 ms.
 
 Com a rede anterior, sem a memória do ensaio, a espera era de 5,8 ms. De vez em quando uma passava de 8 ms, e muito mais com o computador ocupado. A causa não era a placa: a resposta chegava, mas o macOS demorava uns 5 ms para acordar o simulador. Agora ele pede prioridade de tempo real ao sistema (`sim/prioridade.py`). Com 12 tarefas ocupando o processador de propósito, em 7 segundos de cada:
 
@@ -159,7 +157,7 @@ Com a rede anterior, sem a memória do ensaio, a espera era de 5,8 ms. De vez em
 | LQR | 117 em 1.000 | 0 |
 | 99% das esperas com a rede ficam até | 14,5 ms | 6,1 ms |
 
-Só existe no macOS, e `--rapido` não usa. Essa tabela é da rede anterior. Com a atual, 1,4% passa de 8 ms mesmo com a prioridade, porque a conta somada à USB já ocupa quase o ciclo todo.
+Só existe no macOS, e `--rapido` não usa. Essa tabela é da rede anterior. Com a atual, 0,4% passa de 8 ms mesmo com a prioridade, porque a conta somada à USB já ocupa quase o ciclo todo.
 
 Com a placa no comando e o acelerador no máximo, o robô atravessou os dez obstáculos do parque sem cair, **uma vez cada um**. É uma demonstração, e não uma prova: as provas usam centenas de robôs diferentes.
 

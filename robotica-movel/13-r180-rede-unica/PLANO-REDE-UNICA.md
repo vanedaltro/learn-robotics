@@ -1074,11 +1074,11 @@ Cada decisão faz um quarto da conta da GRU. A parcela que só depende do resumo
 | Na placa, pela USB | Inteira | Dividida |
 |---|---:|---:|
 | conta com a rede, média | 4,0 ms | 4,1 ms |
-| conta com a rede, pior caso | 6,3 ms | **4,7 ms** |
-| conta com o NMPC, pior caso | 4,1 ms | **2,3 ms** |
-| ida e volta acima de 8 ms, com a rede | 25% | **1,4%** |
+| conta com a rede, pior caso | 6,3 ms | **5,6 ms** |
+| conta com o NMPC, pior caso | 4,1 ms | **2,4 ms** |
+| ida e volta acima de 8 ms, com a rede | 25% | **0,4%** |
 
-A coluna dividida é de 2.000 decisões da rede e 1.000 do NMPC, com o computador ocupado.
+A coluna dividida é de 4.000 decisões da rede e 1.000 do NMPC. Em outras 2.000, com o computador muito ocupado, 1,4% passou de 8 ms.
 
 Quedas nos mesmos robôs da prova final, já gastos:
 

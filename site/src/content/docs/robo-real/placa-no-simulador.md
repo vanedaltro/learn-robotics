@@ -48,7 +48,7 @@ A conta à mão é otimista. O cronômetro, em 8.000 decisões com a primeira ve
 
 Uns 0,8 a 1 ms somem na USB e no sistema operacional. E olhe a última linha: a média cabe nos 8 ms, e **uma em cada quatro decisões não cabe**. Quem só olha a média não vê.
 
-O conserto foi [fatiar a conta da memória](/robo-real/esp32/#conta-pesada-não-precisa-rodar-todo-ciclo) entre as quatro decisões. A média continuou igual, 7,4 ms, e as decisões acima de 8 ms caíram de 25% para 1,4%.
+O conserto foi [fatiar a conta da memória](/robo-real/esp32/#conta-pesada-não-precisa-rodar-todo-ciclo) entre as quatro decisões. A média continuou igual, 7,4 ms, e as decisões acima de 8 ms caíram de 25% para 0,4%.
 
 Aqui o robô não sente, porque o simulador espera, como você vai ver já já. No robô de verdade esse cabo não existe: a placa lê os sensores direto.
 
@@ -220,9 +220,9 @@ Pela USB, com um ESP32 WROOM-32:
 | Controlador | Conta, média | Conta, pior caso | Ciclo |
 | --- | --- | --- | --- |
 | LQR ou PID | 0,07 ms | | 4 ms |
-| MPC | 0,7 ms | 2,6 ms | 4 ms |
-| MPC não linear | 1,5 ms | 2,3 ms | 4 ms |
-| rede com memória | 4,1 ms | 4,7 ms | 8 ms |
+| MPC | 0,7 ms | 1,6 ms | 4 ms |
+| MPC não linear | 1,5 ms | 2,4 ms | 4 ms |
+| rede com memória | 4,1 ms | 5,6 ms | 8 ms |
 
 Antes de fatiar a memória, o MPC não linear chegava a **4,1 ms** e estourava o prazo por um fio. O robô simulado nem piscou, porque o simulador esperou. Foi a tabela que denunciou.
 
