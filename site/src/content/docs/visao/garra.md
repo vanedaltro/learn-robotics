@@ -297,7 +297,7 @@ Para evitar: $0{,}35\times9{,}81/(2\times0{,}32)=5{,}4$ N. Para frear, a força 
 <details>
 <summary>Resposta 4</summary>
 
-Não dá para afirmar. São 2 falhas contra 5. Embaralhando as etiquetas, uma diferença assim aparece por sorte em cerca de 40% das vezes. Faça mais ensaios, com as mesmas posições de peça para as duas pegas.
+Não dá para afirmar. São 2 falhas contra 5. Embaralhando as etiquetas, uma diferença assim aparece por sorte em cerca de 40% das vezes. Faça mais ensaios, com as mesmas posições de peça para as duas pegas, e use o [teste do sinal](/matematica/estatistica/#e-quando-o-resultado-é-só-caiu-ou-não-caiu).
 
 </details>
 

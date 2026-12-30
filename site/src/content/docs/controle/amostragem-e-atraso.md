@@ -177,7 +177,7 @@ for atraso in range(4):
 3 amostras: nenhum K segura
 ```
 
-A janela de ganhos vai fechando. Com 60 ms de atraso não sobra nenhum ganho. Nenhum ganho **deste tipo de controlador**, que só olha a medida de agora. Quem também leva em conta os comandos que já mandou aguenta mais.
+A janela de ganhos vai fechando. Com 60 ms de atraso não sobra nenhum ganho. Nenhum ganho **deste tipo de controlador**, que só olha a medida de agora. Quem também leva em conta os comandos que já mandou aguenta mais, e é o que a gente faz [daqui a pouco](#contar-com-o-que-já-está-a-caminho).
 
 Ache um ganho que segure. Depois aumente o atraso e procure outro:
 
@@ -190,6 +190,57 @@ No modelo linear do R180, com o PD de pitch amostrado a 4 ms **e um filtro de 10
 Filtro também é atraso. Um passa-baixa com constante de 10 ms limpa o ruído do giroscópio e entrega a leitura mais velha. Sinal bonito não é sinal rápido. Os tipos de filtro e o atraso de cada um estão em [Filtros digitais](/controle/filtros-digitais/).
 
 :::
+
+### Contar com o que já está a caminho
+
+Você está no chuveiro, girou a torneira e a água continua fria. O apressado gira mais, e daqui a pouco se queima. Quem conhece o chuveiro pensa: "já pedi água quente, ela está no cano". E espera.
+
+O controlador pode fazer igual. Ele sabe quais comandos já mandou. Com o modelo, calcula onde o robô vai estar quando o próximo comando chegar, e responde a **esse** estado. Isso se chama **preditor**:
+
+$$
+\hat x_{k+d}=\text{aplique o modelo } d \text{ vezes, com os comandos da fila},\qquad u_k=-K\,\hat x_{k+d}
+$$
+
+```python
+def ensaio(ganho, atraso, preve, erro_do_modelo=1.0):
+    """Começa em x = 1. Devolve o maior desvio e o final, depois de 60 comandos."""
+    x, maior = 1.0, 1.0
+    fila = [0.0] * atraso                       # comandos a caminho do motor
+    for _ in range(60):
+        visto = x
+        if preve:
+            for u in fila:                      # anda no modelo até o comando novo chegar
+                visto = cresce * visto + erro_do_modelo * efeito_do_comando * u
+        fila.append(-ganho * visto)
+        x = cresce * x + efeito_do_comando * fila.pop(0)
+        maior = max(maior, abs(x))
+        if maior > 1000:
+            return "perdeu o controle"
+    return f"desvio chega a {maior:.1f} e termina em {abs(x):.3f}"
+
+casos = (("só a medida", False, 1.0), ("com previsão", True, 1.0), ("previsão 10% errada", True, 1.1))
+for atraso in (1, 3, 6):
+    for nome, preve, erro in casos:
+        print(f"atraso de {20 * atraso:3} ms, {nome:20} {ensaio(40, atraso, preve, erro)}")
+```
+
+```
+atraso de  20 ms, só a medida          desvio chega a 1.5 e termina em 0.559
+atraso de  20 ms, com previsão         desvio chega a 1.5 e termina em 0.000
+atraso de  20 ms, previsão 10% errada  desvio chega a 1.5 e termina em 0.000
+atraso de  60 ms, só a medida          perdeu o controle
+atraso de  60 ms, com previsão         desvio chega a 3.1 e termina em 0.000
+atraso de  60 ms, previsão 10% errada  desvio chega a 3.1 e termina em 0.000
+atraso de 120 ms, só a medida          perdeu o controle
+atraso de 120 ms, com previsão         desvio chega a 9.4 e termina em 0.000
+atraso de 120 ms, previsão 10% errada  desvio chega a 80.1 e termina em 77.060
+```
+
+Com 60 ms, nenhum ganho segurava o robô. Com a previsão, o mesmo ganho de sempre segura.
+
+Só que previsão não é mágica. Enquanto o primeiro comando não chega, o robô cai sozinho, e o desvio triplica antes de começar a voltar. No robô de verdade, isso é inclinação e torque que talvez não existam. E ela depende do modelo: com 120 ms, 10% de erro no efeito do comando já bastam para ele nunca assentar. **Diminua o atraso primeiro, e preveja o que sobrar.**
+
+No [LQR](/controle/lqr/), dá no mesmo pôr os comandos da fila como estados a mais. No [MPC](/controle/mpc/), basta começar o plano do estado previsto. É assim que o MPC não linear do R180 trabalha na placa.
 
 ### E com vários estados?
 

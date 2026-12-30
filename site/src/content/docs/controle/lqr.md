@@ -280,6 +280,43 @@ com LQR:      0.9936
 
 Os dois últimos números são o maior módulo dos polos discretos. Acima de 1, o erro cresce a cada passo. Abaixo, morre. Sem controle, a queda cresce 7,7% a cada 4 ms. Os quatro ganhos saíram de uma chamada, e os sinais negativos dependem só de como os eixos foram definidos.
 
+### O sensor torto e a soma do erro
+
+Este LQR tem um defeito que o [PID](/controle/pid/) já tinha resolvido. Suponha que a IMU foi colada 1° torta. O robô acha que está inclinado quando está em pé, e o LQR não tem como descobrir. Ele encontra um lugar em que os erros se cancelam e fica lá, longe do ponto, satisfeito.
+
+O conserto é o mesmo do PID: **memória**. Ponha um quinto estado, a soma do erro de posição, $s_{k+1}=s_k+h\,x_k$. Se a posição não zera, a soma cresce e empurra. Para o LQR, é só mais uma linha na matriz e mais um peso em $Q$:
+
+```python
+h_robo = 0.004
+A5 = np.block([[A, np.zeros((4, 1))], [np.array([[h_robo, 0, 0, 0, 1]])]])   # a soma anda com a posição
+B5 = np.vstack([B, [[0]]])                                                  # e o torque não mexe nela direto
+Q5 = np.diag([*np.diag(Q), 1 / 0.10**2])                                     # aceito 0,10 m·s de soma
+K5 = lqr(A5, B5, Q5, R)
+
+def parar_no_ponto(K, segundos=20):
+    x, soma = np.zeros(4), 0.0
+    for _ in range(round(segundos / h_robo)):
+        medida = x + [0, 0, np.radians(1), 0]                               # a IMU erra 1°
+        visto = np.append(medida, soma) if K.shape[1] == 5 else medida
+        soma += h_robo * medida[0]
+        x = A @ x - B @ K @ visto
+    return 1000 * x[0]
+
+print("K5 =", K5.round(4)[0])
+print(f"LQR:          para a {abs(parar_no_ponto(K)):.1f} mm do ponto")
+print(f"LQR com soma: para a {abs(parar_no_ponto(K5)):.1f} mm do ponto")
+```
+
+```text
+K5 = [-0.1709 -0.1163 -0.2788 -0.023  -0.0904]
+LQR:          para a 50.5 mm do ponto
+LQR com soma: para a 0.0 mm do ponto
+```
+
+De cinco centímetros a zero, sem ninguém contar ao robô que a IMU está torta. Rampa, vento e centro de massa mal medido se resolvem do mesmo jeito.
+
+Dois cuidados. A soma também sofre de **windup**: com o motor no limite, pare de somar, como no [PID](/controle/pid/). E ela tem preço, porque o ganho de posição quase dobrou, e o robô ficou mais nervoso. Nas provas do R180, o "LQR" é sempre este, com a soma.
+
 ## Dois motores conseguem cuidar de seis estados?
 
 Uma perna de dois elos sobre uma roda tem seis estados: posição da roda, dois ângulos e as três velocidades. Os motores são dois. Perto do equilíbrio, com massa $M_0$ e rigidez gravitacional $K_0$ (a derivada dos torques de gravidade em relação à postura),

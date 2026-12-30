@@ -270,6 +270,37 @@ Sozinhos, os dois intervalos se sobrepõem quase inteiros, e a melhora de 0,5 mm
 
 No simulador isso é de graça: basta repetir a semente. É a melhor pechincha da estatística, e a prova dos controladores em [Recompensa, ambiente Gymnasium e avaliação](/rl/recompensa-e-ambiente/) usa exatamente isso.
 
+### E quando o resultado é só "caiu" ou "não caiu"?
+
+Aí não há diferença em milímetros para tirar a média. Mas ainda dá para usar os pares, e com uma conta que cabe no guardanapo: o **teste do sinal**.
+
+Solte os dois controladores nos mesmos robôs. Onde os dois ficaram de pé, ninguém ganhou. Onde os dois caíram, também não. Jogue esses fora e olhe só os robôs que **um dos dois** perdeu. Se os controladores fossem iguais, cada um desses robôs seria uma moeda honesta: cara, caiu o A; coroa, caiu o B.
+
+**Na mão.** Um caso real do R180: em 583 subidas de rampa, houve 8 robôs que só o A derrubou, e nenhum que só o B derrubou. Oito caras seguidas têm chance $0{,}5^8\approx0{,}004$. Oito coroas também espantariam, então conte os dois lados: $2\times0{,}5^8\approx0{,}008$. Difícil culpar a sorte.
+
+```python
+from math import comb
+
+def teste_do_sinal(so_a, so_b):
+    """Valor-p dos dois lados. Recebe quantos robôs só A perdeu e quantos só B perdeu."""
+    n = so_a + so_b
+    cauda = sum(comb(n, k) for k in range(min(so_a, so_b) + 1)) / 2**n
+    return min(1, 2 * cauda)
+
+for so_a, so_b in ((8, 0), (3, 0), (11, 3)):
+    print(f"só A caiu {so_a:2}, só B caiu {so_b:2}: p = {teste_do_sinal(so_a, so_b):.3f}")
+```
+
+```text
+só A caiu  8, só B caiu  0: p = 0.008
+só A caiu  3, só B caiu  0: p = 0.250
+só A caiu 11, só B caiu  3: p = 0.057
+```
+
+A segunda linha é a que mais engana. Três a zero parece goleada, e a sorte faz isso uma vez em quatro. A terceira tem quase quatro vezes mais quedas de um lado, e ainda não fecha.
+
+O teste do sinal diz **se** há diferença, não o tamanho dela. Mostre sempre as quedas junto.
+
 ## Quantos ensaios eu preciso?
 
 Faça essa conta **antes**. Para comparar duas taxas de queda, com $\bar p$ no meio das duas e $\Delta$ de diferença, uma boa aproximação é
@@ -340,6 +371,39 @@ robôs iguais. Olhando só no fim: 4.9%   parando na primeira vitória: 22.8%
 **Testar vinte ideias e contar uma.** Com 20 comparações sem nenhuma melhora real, há 64% de chance de alguma dar positivo. Conte todas, e repita a vencedora com ensaios novos.
 
 **Confundir significativo com importante.** Com um milhão de ensaios, 0,01 mm de melhora fica significativo. E ninguém vai notar. Mostre o tamanho da diferença com o intervalo, e não só o valor-p.
+
+## A validação que me enganou
+
+Os três jeitos de cima parecem erro dos outros. Aí eu caí em dois primos deles com o R180.
+
+Eu tinha uma rede e um LQR, e soltei os dois de um degrau em 100 robôs. A rede caiu 5 vezes e o LQR, 8. Animado, levei a rede para a prova final, com 1.800 robôs. Caiu 112 vezes, e o LQR, 85. **O sinal virou**, e agora com p = 0,017.
+
+Foi azar? Dá para calcular. Suponha que as taxas da prova grande sejam as verdadeiras e refaça a prova pequena muitas vezes:
+
+```python
+import numpy as np
+
+rng = np.random.default_rng(0)
+voltas = 200_000
+rede = rng.binomial(100, 112 / 1800, voltas)                 # quedas em 100 robôs, com as taxas da prova grande
+lqr = rng.binomial(100, 85 / 1800, voltas)
+print(f"com 100 robôs, a pior parece melhor em {np.mean(rede < lqr):.0%} das vezes")
+
+versoes = rng.binomial(60, 0.10, (voltas, 7))                # sete versões idênticas, todas caem 10%
+print(f"a melhor de sete versões iguais mostra {versoes.min(axis=1).mean() / 60:.1%} de quedas, e não 10%")
+```
+
+```text
+com 100 robôs, a pior parece melhor em 27% das vezes
+a melhor de sete versões iguais mostra 5.1% de quedas, e não 10%
+```
+
+A primeira linha é o meu tombo: uma vez em quatro. A segunda é mais traiçoeira. Se você testa sete versões nos mesmos 60 robôs e fica com a melhor, a nota dela vem **inflada**, mesmo que as sete sejam iguais. Você escolheu a sorte, não a versão.
+
+Daí saem duas regras:
+
+- **Quem serviu para escolher não serve para provar.** Escolha a versão em uns robôs e anuncie o resultado em outros.
+- **Semente gasta não volta.** No simulador, cada semente é um robô sorteado. Depois que você olhou o resultado dela e mudou alguma coisa por causa disso, ela virou material de treino. Anote as sementes usadas e abra um bloco novo para a prova. A [avaliação das redes](/rl/recompensa-e-ambiente/) segue essa regra.
 
 ## Onde isso falha
 

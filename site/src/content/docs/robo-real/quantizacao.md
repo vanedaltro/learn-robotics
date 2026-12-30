@@ -248,6 +248,50 @@ Teste você. A rede da cena é exatamente a que você acabou de treinar, agora n
 
 <cena-3d nome="r180-quantizado"></cena-3d>
 
+## Uma régua para cada neurônio
+
+Nivelar cuida das **entradas**. E se o neurônio 7 tem pesos enormes e o 12, pequenos? Com uma régua por camada, o 7 manda no passo de todos, e o 12 arredonda para zero. É injusto, e dá para consertar: cada neurônio ganha a própria régua. Custa um número a mais por neurônio.
+
+Sobra um segundo conserto, mais sutil. Arredondar mexe na **média** de cada soma, e não só no detalhe. Um neurônio que sempre sai 0,02 abaixo é um erro teimoso, e erro teimoso o robô sente. Só que todo neurônio já tem um número livre para somar: o viés. Rode a rede exata e a arredondada nos mesmos exemplos, compare a média de cada soma e desconte a diferença no viés. Isso se chama **correção de viés**.
+
+```python
+def arredondar(w, bits, por_neuronio):
+    maior = np.abs(w).max(axis=0) if por_neuronio else np.abs(w).max()      # cada coluna é um neurônio
+    s = 2.0 ** np.ceil(np.log2(maior / (2 ** (bits - 1) - 1)))
+    return np.round(w / s) * s
+
+def corrigir_vies(novos):
+    """Faz a média de cada soma voltar a ser a da rede exata, camada por camada."""
+    x = exato = np.random.default_rng(7).normal(0, 1, (4000, 4)) * FAIXA
+    corrigido = []
+    for w, novo, v in zip(W, novos, V):
+        certa = exato @ w + v
+        corrigido.append(v + (certa - (x @ novo + v)).mean(axis=0))
+        x, exato = np.maximum(x @ novo + corrigido[-1], 0), np.maximum(certa, 0)
+    return corrigido
+
+for bits in (8, 5, 4):
+    camada = [arredondar(w, bits, False) for w in W]
+    neuronio = [arredondar(w, bits, True) for w in W]
+    linha(f"{bits} bits, por camada", lambda s: frente(s, camada, V))
+    linha(f"{bits} bits, neurônio", lambda s: frente(s, neuronio, V))
+    linha(f"   com viés certo", lambda s: frente(s, neuronio, corrigir_vies(neuronio)))
+```
+
+```text
+8 bits, por camada   torque erra  4.5%    0 quedas  para a  2.2 mm do lugar
+8 bits, neurônio     torque erra  1.6%    0 quedas  para a  1.3 mm do lugar
+   com viés certo    torque erra  1.6%    0 quedas  para a  1.4 mm do lugar
+5 bits, por camada   torque erra 29.0%    0 quedas  para a 23.0 mm do lugar
+5 bits, neurônio     torque erra  9.0%    0 quedas  para a  1.9 mm do lugar
+   com viés certo    torque erra  7.8%    0 quedas  para a  0.9 mm do lugar
+4 bits, por camada   torque erra 65.8%  200 quedas  ninguém ficou em pé
+4 bits, neurônio     torque erra 23.6%    0 quedas  para a 25.9 mm do lugar
+   com viés certo    torque erra 21.3%    0 quedas  para a 27.4 mm do lugar
+```
+
+A régua por neurônio fez quase todo o serviço. Com 4 bits, ela levou de 200 quedas para nenhuma, sem nivelar nada. A correção de viés ajudou pouco aqui, porque a rede é pequena. Na rede grande do R180, os dois juntos cortaram o erro das ações para um terço, como você vai ver.
+
 ## A conta só com inteiros
 
 Até aqui a gente **fingiu**: arredondou e continuou em ponto flutuante. No chip, a conta é de inteiros mesmo. Veja um neurônio com três pesos de passo $2^{-7}$ e três entradas de passo $2^{-10}$.
@@ -345,7 +389,24 @@ Três coisas que levei dali:
 - **Nivelar vale a pena.** Poucos pesos da entrada chegam a 3,4, e a maioria fica perto de 0,15. O nivelamento cortou o erro do torque pela metade.
 - **A última camada merece 16 bits.** Ela tem só 1.028 números, e o erro dela vai direto para o motor.
 
-E o tempo, medido em um ESP32 comum, de 240 MHz, com 200 decisões de cada versão:
+### A rede seguinte não perdoou
+
+Essa tabela me deixou confiante demais. A [rede que veio depois](/rl/acelerometro-e-professor/) é maior e mais precisa. Quantizei do mesmo jeito, com uma régua por camada, e soltei nos mesmos 1.800 robôs da prova, na lombada:
+
+| Versão | Quedas em 1.800 lombadas |
+|---|---:|
+| exata, em 32 bits | 159 |
+| 8 bits, uma régua por camada | **191** |
+| 8 bits, uma régua por neurônio e viés corrigido | 147 |
+| LQR, para comparar | 188 |
+
+Com a régua por camada, os 8 bits comeram toda a vantagem sobre o LQR. Com os dois consertos, ela voltou, sem treinar de novo. Nas sete cenas da prova, 10.200 ensaios, foram 670 quedas contra 683 da exata: empate. Os 147 contra 159 também não querem dizer que 8 bits é melhor.
+
+A lição é medir quedas nas cenas difíceis, e com muitos robôs. Com 100, eu não teria visto.
+
+### E o tempo?
+
+Medido em um ESP32 comum, de 240 MHz, com 200 decisões de cada versão, na primeira rede:
 
 | Versão | Média | Pior caso |
 |---|---:|---:|
@@ -355,6 +416,8 @@ E o tempo, medido em um ESP32 comum, de 240 MHz, com 200 decisões de cada vers�
 | **8 bits, na RAM, com a instrução de multiplicar e somar** | **2,5 ms** | **3,2 ms** |
 
 Compare a segunda linha com a terceira: é a mesma conta, e só mudou **onde os pesos moram**. O processador passava dois terços do tempo esperando a flash. Quantizar não deixou só a conta mais barata. Deixou a rede pequena o bastante para morar perto.
+
+A rede seguinte ocupa 199 kB. O controlador inteiro leva 4,0 ms em média e 6,1 no pior caso, para um prazo de 8.
 
 ## Quando 8 bits não bastam
 
