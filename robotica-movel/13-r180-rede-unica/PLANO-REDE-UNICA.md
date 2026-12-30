@@ -1063,11 +1063,41 @@ Medido na placa, pela USB, no comando do robô simulado:
 
 - **Cabe nos 8 ms, com folga menor.** A rede anterior levava 3,0 ms em média e 3,5 no pior caso. O treino sorteia o atraso, mas não esta variação de uma decisão para outra.
 - **Com a USB no meio, uma em cada quatro não cabe.** A ida e volta leva 7,3 ms em média, 6,8 nas decisões comuns e 8,9 nas que atualizam a memória (8.000 decisões). O simulador espera. No robô as mensagens somem, e fica a conta.
-- **O NMPC passa um pouco do passo dele.** Ele decide a cada 4 ms, e o pior caso, uma vez a cada 32 ms, chega a 4,1. No simulador isso não atrapalha, porque ele espera. No robô, a conta da memória precisará ser dividida entre as decisões.
+- **O NMPC passa um pouco do passo dele.** Ele decide a cada 4 ms, e o pior caso, uma vez a cada 32 ms, chega a 4,1. No simulador isso não atrapalha, porque ele espera. Resolvido na divisão abaixo.
 - **A placa responde como o C no computador:** a maior diferença na ação foi de 0,004, em 2.332 decisões.
 - **Sobram 47 kB de RAM** com tudo ligado. A primeira tentativa nem ligava: os pesos ocupam 199 kB, e o Wi-Fi não achava memória. Os da GRU foram para a sobra da memória de instruções, e o Wi-Fi ficou com menos reservatórios. **Falta testar a conversa por Wi-Fi com esse ajuste.**
 
-`python -m sim.board_exam` repete a tabela das quedas em uns 20 minutos. Os resultados estão em `../r180/politicas/prova_memoria_8bits.json`.
+### A conta da memória, dividida
+
+Cada decisão faz um quarto da conta da GRU. A parcela que só depende do resumo antigo é feita antes de a leitura chegar, e o resumo novo sai 16 ms depois dela. Os pesos não mudaram.
+
+| Na placa, pela USB | Inteira | Dividida |
+|---|---:|---:|
+| conta com a rede, média | 4,0 ms | 4,1 ms |
+| conta com a rede, pior caso | 6,3 ms | **4,7 ms** |
+| conta com o NMPC, pior caso | 4,1 ms | **2,3 ms** |
+| ida e volta acima de 8 ms, com a rede | 25% | **1,4%** |
+
+A coluna dividida é de 2.000 decisões da rede e 1.000 do NMPC, com o computador ocupado.
+
+Quedas nos mesmos robôs da prova final, já gastos:
+
+| Cena | Ensaios | Dividida | Inteira, 8 bits | Exata | LQR | MPC preciso | MPC seguro | NMPC | PID |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| rampa | 1.800 | 29 | 26 | 27 | 47 | 101 | 45 | 88 | 363 |
+| lombada | 1.800 | 152 | 147 | 159 | 188 | 257 | 228 | 373 | 561 |
+| degrau | 1.800 | 54 | 58 | 59 | 89 | 98 | 97 | 73 | 383 |
+| meia rampa | 600 | 3 | 3 | 3 | 52 | 67 | 63 | 81 | 268 |
+| lateral | 1.800 | 83 | 86 | 82 | 97 | 102 | 90 | 100 | 274 |
+| plano | 600 | 0 | 0 | 0 | 1 | 7 | 0 | 13 | 90 |
+| 50% além | 1.800 | 341 | 350 | 353 | 420 | 766 | 477 | 891 | 1.272 |
+| **soma** | 10.200 | **662** | 670 | 683 | 894 | 1.398 | 1.000 | 1.619 | 3.211 |
+
+- **Dividir não custou quedas que se percebam.** 61 robôs caíram só com a dividida e 69 só com a inteira (p = 0,54). Nenhuma cena muda com clareza, e a posição ficou 0,1 mm melhor.
+- **Contra os clássicos, nenhuma derrota.** Uma mudança: no empurrão lateral, a vantagem em quedas sobre o LQR (83 contra 97, p = 0,07) virou empate. Era a mais apertada da prova (p = 0,044).
+- Não é uma prova nova: os robôs são os mesmos, e só a semente 0 foi medida.
+
+`python -m sim.board_exam` repete a tabela das quedas em uns 20 minutos. Os resultados estão em `../r180/politicas/prova_memoria_dividida.json`; os de antes da divisão, em `prova_memoria_8bits.json`.
 
 **O que falta:** medir no S3, que tem instruções vetoriais e deve ser mais rápido, e com a IMU e os encoders ligados.
 

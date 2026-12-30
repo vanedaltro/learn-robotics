@@ -127,7 +127,7 @@ A estimativa serve para redes de camadas cheias, como as nossas. Em redes muito 
 | PID, LQR, filtro complementar | qualquer um | muito menos que 1 ms | sim, com folga |
 | Filtro de Kalman de 4 estados | com FPU | bem menos que 1 ms | sim |
 | MPC linear do R180 | ESP32 | 0,7 ms, pior caso 2,6, medido | sim, a cada 4 ms |
-| MPC não linear do R180 | ESP32 | 1,6 ms, pior caso 4,1, medido | no limite: o ciclo é de 4 ms |
+| MPC não linear do R180 | ESP32 | 1,5 ms, pior caso 2,3, medido | sim: o ciclo é de 4 ms |
 | Rede do R180, 8 bits | ESP32 | 2,5 ms, pior caso 3,2, medido | sim, a cada 8 ms |
 | "Tem gente na foto?", 96 × 96 | S3 | 54 ms | sim, para decidir, não para equilibrar |
 | a mesma rede | ESP32 | 380 ms | só sem pressa |
@@ -158,9 +158,11 @@ Se o computador sumir, o ESP32 para o robô. Essa regra fica no ESP32, claro.
 
 ### Conta pesada não precisa rodar todo ciclo
 
-A rede atual do R180 tem uma parte que resume o passado, e ela muda devagar. Por isso roda uma vez a cada quatro decisões. Três decisões levam 3,5 ms, e a quarta, 5,4. A média, 4,0 ms, não conta essa história: o prazo tem de caber a **quarta**.
+A rede atual do R180 tem uma parte que resume o passado, e ela muda devagar. Por isso roda uma vez a cada quatro decisões. Na primeira versão, três decisões levavam 3,5 ms, e a quarta, 5,4. A média, 4,0 ms, não contava essa história: o prazo tem de caber a **quarta**.
 
-O MPC não linear sofreu com isso. Ele decide a cada 4 ms, e quando a conta pesada cai no mesmo ciclo o tempo chega a 4,1. O remédio é fatiar: um quarto da conta em cada decisão, e todas ficam parecidas. Ainda não fiz.
+O MPC não linear sofreu com isso. Ele decide a cada 4 ms, e quando a conta pesada cai no mesmo ciclo o tempo chega a 4,1. O remédio é fatiar: um quarto da conta em cada decisão. Fatiei, e todas ficaram entre 3,9 e 4,3 ms em média. O pior caso caiu de 6,3 para 4,7, e o do MPC não linear, para 2,3.
+
+De graça? Quase. O resumo agora fica pronto 16 ms depois da leitura. Para uma memória que muda devagar, não fez diferença clara: 662 quedas contra 670 em 10.200 ensaios simulados. Fatie o que é lento, e nunca o que precisa reagir.
 
 ## Dois núcleos, muitas tarefas
 

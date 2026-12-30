@@ -4,7 +4,7 @@ import numpy as np
 from stable_baselines3 import PPO
 
 from sim.imu_gaps import NETWORK
-from sim.memory_net import Memory, memory_path
+from sim.memory_net import LATE, Memory, memory_path
 from sim.quantize import (
     Bits,
     Quantized,
@@ -74,6 +74,7 @@ class QuantizeTest(unittest.TestCase):
     def test_quantized_memory_stays_close_to_the_original_and_its_weights_fit_in_8_bits(self):
         path = memory_path(0)
         exact, whole = Memory(path), QuantizedMemory(path, memory_steps(path, INPUTS))
+        exact.late = LATE  # os dois no horário da placa: a diferença é só o arredondamento
         for row in INPUTS:
             np.testing.assert_allclose(whole(row), exact(row), atol=0.1)
         for weight, step in zip((whole.enter, whole.new, whole.old), whole.weight_steps):

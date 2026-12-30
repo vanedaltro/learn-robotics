@@ -20,7 +20,7 @@ from stable_baselines3 import PPO
 from .body_bench import world
 from .imu_exam import compare
 from .imu_gaps import NETWORK, trial
-from .memory_net import BASE, Memory
+from .memory_net import BASE, LATE, Memory
 from .rl_train import FOLDER, VALIDATION
 
 CALIBRATION = VALIDATION  # robôs já gastos: servem para medir as faixas, não para comparar redes
@@ -138,8 +138,11 @@ class QuantizedMemory(Memory):
     """A GRU como o C a calcula: as três multiplicações em inteiros, com pesos de 8 bits e um passo por neurônio, e as
     curvas em 32 bits reais.
 
-    As curvas são só 256 contas, e em ponto flutuante não perdem nada. steps são os expoentes de memory_steps.
+    As curvas são só 256 contas, e em ponto flutuante não perdem nada. steps são os expoentes de memory_steps. Como na
+    placa, o resumo sai LATE decisões depois da leitura.
     """
+
+    late = LATE
 
     def __init__(self, path, steps, bits=8):
         super().__init__(path)
