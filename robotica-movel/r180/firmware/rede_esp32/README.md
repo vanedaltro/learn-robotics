@@ -16,9 +16,10 @@ Antes de gravar, dá para guardar o que está na placa: `esptool --port PORTA --
 | Arquivo | O que faz |
 |---|---|
 | `../controlador/src/rede.c` | a rede em inteiros, a mesma que o [controlador](../controlador/) usa |
+| `../controlador/src/memoria.c` | a memória da rede, uma GRU |
 | `src/rede_real.c` | a rede original em 32 bits, só para comparar |
-| `src/main.cpp` | copia os pesos para a RAM, mede 200 decisões de cada versão e repete |
-| `src/rede_real_dados.h` e `../controlador/src/rede_dados.h` | pesos e exemplos, gerados. Não vão para o Git |
+| `src/main.cpp` | copia os pesos para a RAM, mede 200 decisões de cada versão e 200 contas da memória, e repete |
+| `src/rede_real_dados.h`, `../controlador/src/rede_dados.h` e `memoria_dados.h` | pesos e exemplos, gerados. Não vão para o Git |
 
 As duas versões também compilam no computador, e `tests/test_export_c.py` compara as duas com o Python.
 

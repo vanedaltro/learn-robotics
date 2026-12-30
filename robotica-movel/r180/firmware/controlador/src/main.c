@@ -8,6 +8,7 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/semphr.h"
 #include "ligacao.h"
+#include "memoria_dados.h"
 #include "rede_dados.h"
 #include "sessao.h"
 
@@ -32,7 +33,7 @@ static void vigia(void *nada) {
     (void)nada;
     static int ocupada;
     if (xSemaphoreTake(vez, 0) != pdTRUE) {
-        // Uma decisão leva 3 ms. Presa por mais de 50, algo travou
+        // Uma decisão leva até 6 ms. Presa por mais de 50, algo travou
         if (++ocupada >= 5) corta_motores();
         return;
     }
@@ -48,9 +49,9 @@ static void vigia_inicia(void) {
     ESP_ERROR_CHECK(esp_timer_start_periodic(relogio, 10000));
 }
 
-// Na flash, só ler os pesos levaria 21 ms por decisão. Na RAM, a decisão toda leva 2,5 ms.
-static const uint8_t *na_ram(const uint8_t *pesos, size_t bytes) {
-    uint8_t *copia = heap_caps_malloc(bytes, MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
+// Na flash, só ler os pesos levaria 21 ms por decisão. Na RAM, a decisão toda leva 4.
+static const uint8_t *na_ram(const uint8_t *pesos, size_t bytes, uint32_t tipo) {
+    uint8_t *copia = heap_caps_malloc(bytes, MALLOC_CAP_INTERNAL | tipo);
     ESP_ERROR_CHECK(copia ? ESP_OK : ESP_ERR_NO_MEM);
     return memcpy(copia, pesos, bytes);
 }
@@ -58,11 +59,19 @@ static const uint8_t *na_ram(const uint8_t *pesos, size_t bytes) {
 void app_main(void) {
     vez = xSemaphoreCreateMutex();
     // Antes do Wi-Fi, que reparte a memória livre em pedaços menores
-    sessao.rede.pesos1 = na_ram(PESOS1, sizeof PESOS1);
-    sessao.rede.pesos2 = na_ram(PESOS2, sizeof PESOS2);
+    sessao.rede.pesos1 = na_ram(PESOS1, sizeof PESOS1, MALLOC_CAP_8BIT);
+    sessao.rede.pesos2 = na_ram(PESOS2, sizeof PESOS2, MALLOC_CAP_8BIT);
+    // Lidos só de 4 em 4 bytes, estes cabem na sobra da memória de instruções e deixam a outra para o Wi-Fi
+    sessao.memoria.entra = na_ram(M_PESOS_ENTRA, sizeof M_PESOS_ENTRA, MALLOC_CAP_32BIT);
+    sessao.memoria.nova = na_ram(M_PESOS_NOVA, sizeof M_PESOS_NOVA, MALLOC_CAP_32BIT);
+    sessao.memoria.antiga = na_ram(M_PESOS_ANTIGA, sizeof M_PESOS_ANTIGA, MALLOC_CAP_32BIT);
     sessao.relogio_us = relogio_us;
     esp_log_level_set("wifi_r180", ESP_LOG_INFO);
     vigia_inicia();
     ligacao_usb_inicia(atende);
     ligacao_wifi_inicia(atende);
+    esp_log_level_set("r180", ESP_LOG_INFO);
+    const uint32_t tipo = MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT;
+    ESP_LOGI("r180", "RAM livre com tudo ligado: %u bytes, maior pedaço %u", (unsigned)heap_caps_get_free_size(tipo),
+             (unsigned)heap_caps_get_largest_free_block(tipo));
 }

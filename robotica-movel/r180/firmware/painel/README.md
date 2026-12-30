@@ -39,7 +39,7 @@ Ao pilotar, clique nos botões ou use as teclas, com o terminal em foco:
 
 ## Por dentro de cada controlador
 
-- **Rede:** cada ponto é um número. À esquerda, as 296 entradas; no meio, o que saiu dos 256 neurônios de cada camada; à direita, as quatro ações. Verde é positivo, laranja é negativo e apagado é perto de zero.
+- **Rede:** cada ponto é um número. À esquerda, as 296 entradas; ao lado, em GRU, os 64 números que a rede lembra do ensaio inteiro; no meio, o que saiu dos 256 neurônios de cada camada; à direita, as quatro ações. Verde é positivo, laranja é negativo e apagado é perto de zero.
 - **LQR:** quanto torque cada medida pede, já multiplicada pelo ganho. A soma é o torque comum das rodas.
 - **PID:** o laço de fora transforma o erro de posição em velocidade e depois em inclinação pedida. O de dentro transforma a falta de inclinação e o giro em torque.
 

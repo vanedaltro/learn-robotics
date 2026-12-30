@@ -118,7 +118,8 @@ def inside(board, reply):
         return None
     same = copy is board or (copy.last is not None and np.allclose(copy.last.action, reply.action, atol=0.01))
     if reply.controller == NETWORK:
-        return dict(confere=bool(same), entrada=shade(copy.inputs()), camadas=[shade(row) for row in copy.neurons()])
+        return dict(confere=bool(same), entrada=shade(copy.inputs()), memoria=shade(copy.memory()),
+                    camadas=[shade(row) for row in copy.neurons()])
     if CONTROLLERS[reply.controller] in ("MPC", "NMPC"):
         return dict(confere=bool(same), plano=foresight(copy))
     return dict(confere=bool(same), conta=copy.classic().tolist())

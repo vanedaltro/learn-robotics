@@ -4,6 +4,8 @@
 
 #include <string.h>
 
+_Static_assert(REDE_ENTRADAS == CONTROLE_ENTRADAS + MEMORIA_TAMANHO, "a rede recebe o controlador e a memória");
+
 // Rodas sem força e servos parados onde estavam. Vale até o próximo MSG_INICIO.
 static void desliga(Sessao *s) {
     s->saida.parada = s->seguranca.parada;
@@ -22,17 +24,21 @@ static bool sente(Sessao *s, const Leitura *leitura) {
     return true;
 }
 
+// A memória anda com qualquer controlador, para a rede assumir no meio do ensaio sem começar do zero.
+static void lembra(Sessao *s) {
+    controle_entrada(&s->controle, s->entrada);
+    memoria_anda(&s->memoria, s->entrada);
+    memcpy(s->entrada + CONTROLE_ENTRADAS, s->memoria.resumo, sizeof s->memoria.resumo);
+}
+
 static void pensa(Sessao *s) {
-    static float entrada[CONTROLE_ENTRADAS];
     float acao[CONTROLE_ACOES];
     switch (s->saida.controlador) {
     case CONTROLADOR_LQR: classicos_lqr(&s->classicos, &s->controle, acao); break;
     case CONTROLADOR_PID: classicos_pid(&s->classicos, &s->controle, acao); break;
     case CONTROLADOR_MPC: classicos_mpc(&s->classicos, &s->controle, acao); break;
     case CONTROLADOR_NMPC: classicos_nmpc(&s->classicos, &s->controle, acao); break;
-    default:
-        controle_entrada(&s->controle, entrada);
-        rede_inteira(&s->rede, entrada, acao);
+    default: rede_inteira(&s->rede, s->entrada, acao);
     }
     // A rede e o NMPC foram ajustados com picos curtos. Os outros ficam no limite em que foram ajustados
     bool picos = s->saida.controlador == CONTROLADOR_REDE || s->saida.controlador == CONTROLADOR_NMPC;
@@ -43,6 +49,7 @@ static void pensa(Sessao *s) {
 // A rede decide os dois períodos de uma vez. Os clássicos só o primeiro: o segundo espera a leitura do meio.
 static void decide(Sessao *s) {
     if (s->seguranca.parada) return;
+    lembra(s);
     pensa(s);
     controle_atua(&s->controle, &s->saida.comandos[0]);
     if (s->saida.controlador == CONTROLADOR_REDE)
@@ -58,6 +65,7 @@ static bool inicia(Sessao *s, const Mensagem *mensagem) {
     seguranca_inicia(&s->seguranca, &m.leitura, s->relogio_us());
     controle_inicia(&s->controle, &m.leitura, &m.pedido, m.servo);
     classicos_zera(&s->classicos);
+    memoria_zera(&s->memoria);
     s->saida.passo = 0;
     s->saida.parada = PARADA_NENHUMA;
     s->saida.controlador = m.controlador;

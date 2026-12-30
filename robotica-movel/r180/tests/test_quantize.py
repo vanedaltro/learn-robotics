@@ -4,7 +4,20 @@ import numpy as np
 from stable_baselines3 import PPO
 
 from sim.imu_gaps import NETWORK
-from sim.quantize import Bits, Quantized, best_exponent, exponents, forward, layers, leveling, rounded, signals
+from sim.memory_net import Memory, memory_path
+from sim.quantize import (
+    Bits,
+    Quantized,
+    QuantizedMemory,
+    best_exponent,
+    exponents,
+    forward,
+    layers,
+    leveling,
+    memory_steps,
+    rounded,
+    signals,
+)
 from sim.rl_train import FOLDER
 
 INPUTS = np.random.default_rng(0).normal(0, 1, (200, 296)).astype(np.float32)
@@ -48,6 +61,25 @@ class QuantizeTest(unittest.TestCase):
             self.assertLess((np.abs(entry) @ np.abs(whole).T).max(), 2**31)
         self.assertLess(wrong[1], wrong[0])
         self.assertGreaterEqual(leveling().min(), 0.25)
+
+    def test_one_step_per_neuron_and_corrected_biases_reduce_the_error(self):
+        """Com um passo só, a rede com memória da placa caía mais que a exata na lombada."""
+        seen, exact, wrong = signals(INPUTS), forward(INPUTS, layers()), []
+        for rows in (False, True):
+            bits = Bits(8, 16, level=True, last=16, rows=rows)
+            net = Quantized(bits, exponents(bits, seen), tuning=INPUTS if rows else None)
+            wrong.append(np.abs(net.act(INPUTS) - exact).mean())
+        self.assertLess(wrong[1], 0.7 * wrong[0])
+
+    def test_quantized_memory_stays_close_to_the_original_and_its_weights_fit_in_8_bits(self):
+        path = memory_path(0)
+        exact, whole = Memory(path), QuantizedMemory(path, memory_steps(path, INPUTS))
+        for row in INPUTS:
+            np.testing.assert_allclose(whole(row), exact(row), atol=0.1)
+        for weight, step in zip((whole.enter, whole.new, whole.old), whole.weight_steps):
+            units = weight / 2.0**step
+            np.testing.assert_allclose(units, np.round(units), atol=1e-9)
+            self.assertLessEqual(np.abs(np.round(units)).max(), 128)
 
 
 if __name__ == "__main__":

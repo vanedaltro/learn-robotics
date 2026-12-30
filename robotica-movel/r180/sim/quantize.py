@@ -20,11 +20,13 @@ from stable_baselines3 import PPO
 from .body_bench import world
 from .imu_exam import compare
 from .imu_gaps import NETWORK, trial
+from .memory_net import BASE, Memory
 from .rl_train import FOLDER, VALIDATION
 
 CALIBRATION = VALIDATION  # robôs já gastos: servem para medir as faixas, não para comparar redes
 FIRST, ROBOTS, PART = VALIDATION + 5000, 100, 10
 SCENES = "plano", "rampa", "lateral"
+STATE = -15  # expoente do resumo da memória, que vai de -1 a 1
 SITES = "entrada", "soma 1", "elu 1", "soma 2", "elu 2", "ação"
 
 
@@ -34,6 +36,7 @@ class Bits:
     signals: int = 0
     level: bool = False  # nivela os pesos da entrada antes de arredondar
     last: int = 0  # bits dos pesos da última camada; 0 usa o mesmo das outras
+    rows: bool = False  # um passo por neurônio nas duas primeiras camadas, sem obrigar potência de 2
 
 
 def rounded(x, bits, exponent):
@@ -46,6 +49,14 @@ def best_exponent(x, bits):
     """O passo que menos erra. Um passo menor corta os extremos, mas representa melhor o resto."""
     largest = int(np.ceil(np.log2(max(np.abs(x).max(), 1e-9) / (2 ** (bits - 1) - 1))))
     return min(range(largest - 4, largest + 1), key=lambda e: float(np.mean((rounded(x, bits, e) - x) ** 2)))
+
+
+def row_exponents(weight, bits):
+    """Um passo por linha, isto é, por neurônio. O expoente não é inteiro: a conversão é uma multiplicação real."""
+    largest = np.log2(np.maximum(np.abs(weight).max(axis=1, keepdims=True), 1e-9) / (2 ** (bits - 1) - 1))
+    options = [largest + np.log2(part) for part in np.linspace(0.4, 1, 25)]
+    wrong = [((rounded(weight, bits, option) - weight) ** 2).sum(axis=1) for option in options]
+    return np.choose(np.argmin(wrong, axis=0)[:, None], options)
 
 
 @cache
@@ -65,12 +76,16 @@ def leveling(name=NETWORK):
     return 2.0 ** np.round(np.log2(largest / np.median(largest)))
 
 
+def elu(x):
+    return np.where(x > 0, x, np.expm1(np.minimum(x, 0)))
+
+
 def forward(x, weights, touch=lambda site, x: x):
     x = touch(SITES[0], np.asarray(x, float))
     for i, (weight, bias) in enumerate(weights):
         x = touch(SITES[2 * i + 1], x @ weight.T + bias)
         if i < 2:
-            x = touch(SITES[2 * i + 2], np.where(x > 0, x, np.expm1(np.minimum(x, 0))))
+            x = touch(SITES[2 * i + 2], elu(x))
     return x
 
 
@@ -84,16 +99,30 @@ def signals(observations, name=NETWORK):
 class Quantized:
     """Mesma chamada das redes do SB3, com pesos e sinais arredondados."""
 
-    def __init__(self, bits, exponents, name=NETWORK, peak=1.0):
+    def __init__(self, bits, exponents, name=NETWORK, peak=1.0, tuning=None):
+        """tuning são entradas da rede. Com elas, cada desvio compensa o erro médio que o arredondamento deixou."""
         self.bits, self.exponents, self.name = bits, exponents, name
         self.top = np.array([peak, 1, 1, 1])  # a maior ação. peak é o do torque comum, como em BodyEnv.PEAK
         (first, bias), *others = layers(name)
         self.scale = leveling(name) if bits.level else 1.0
         sizes = bits.weights, bits.weights, bits.last or bits.weights
         exact = [(first / self.scale, bias), *others]
-        self.steps = [best_exponent(w, size) if size else None for size, (w, _) in zip(sizes, exact)]
+        big = row_exponents if bits.rows else best_exponent
+        find = big, big, best_exponent
+        self.steps = [best(w, size) if size else None for best, size, (w, _) in zip(find, sizes, exact)]
         self.weights = [(rounded(w, size, step) if size else w, b)
                         for size, step, (w, b) in zip(sizes, self.steps, exact)]
+        if tuning is not None:
+            self._correct(np.asarray(tuning, float) * self.scale, exact)
+
+    def _correct(self, x, exact):
+        """Camada por camada: a média de cada soma volta a ser a da rede exata."""
+        right = x
+        for i, (weight, bias) in enumerate(exact):
+            right, rough = right @ weight.T + bias, x @ self.weights[i][0].T + bias
+            shift = (right - rough).mean(axis=0)
+            self.weights[i] = self.weights[i][0], bias + shift
+            right, x = elu(right), elu(rough + shift)
 
     def _signal(self, site, x):
         return rounded(x, self.bits.signals, self.exponents[site]) if self.bits.signals else x
@@ -103,6 +132,41 @@ class Quantized:
 
     def predict(self, observation, deterministic=True):
         return np.clip(self.act(observation), -self.top, self.top), None
+
+
+class QuantizedMemory(Memory):
+    """A GRU como o C a calcula: as três multiplicações em inteiros, com pesos de 8 bits e um passo por neurônio, e as
+    curvas em 32 bits reais.
+
+    As curvas são só 256 contas, e em ponto flutuante não perdem nada. steps são os expoentes de memory_steps.
+    """
+
+    def __init__(self, path, steps, bits=8):
+        super().__init__(path)
+        self.steps, self.scale = steps, memory_leveling(self.enter)
+        self.weight_steps = [row_exponents(w, bits) for w in (self.enter / self.scale, self.new, self.old)]
+        self.enter, self.new, self.old = (
+            rounded(w, bits, e) for w, e in zip((self.enter / self.scale, self.new, self.old), self.weight_steps))
+
+    def _enter(self, observation):
+        return super()._enter(rounded(np.asarray(observation, float) * self.scale, 16, self.steps["entrada"]))
+
+    def _gates(self, x):
+        return np.split(self.new @ rounded(x, 16, self.steps["elu"]) + self.new_bias, 3), np.split(
+            self.old @ rounded(self.state, 16, STATE) + self.old_bias, 3)
+
+
+def memory_leveling(weight):
+    """A mesma ideia de leveling, para a primeira camada da memória."""
+    largest = np.abs(weight).max(axis=0)
+    return 2.0 ** np.round(np.log2(largest / np.median(largest)))
+
+
+def memory_steps(path, observations):
+    """Os expoentes dos sinais da GRU, escolhidos nas entradas que a rede viu andando."""
+    memory, seen = Memory(path), observations[:, :BASE].astype(float)
+    return {"entrada": best_exponent(seen * memory_leveling(memory.enter), 16),
+            "elu": best_exponent(np.array([memory._enter(row) for row in seen[::4]]), 16)}
 
 
 def exponents(bits, seen, name=NETWORK):

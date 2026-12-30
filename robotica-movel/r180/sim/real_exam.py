@@ -28,10 +28,9 @@ FINALISTS = {  # os ajustes dos clássicos e a candidata, a semente 0, saíram d
 DOUBTFUL = "rampa", "lombada", "degrau", "lateral", "50% além"  # sem vantagem clara na validação: mais robôs
 
 
-def run(job):
-    name, scene, first = job
-    amount, kind = SCENES[scene]
-    env, make, runs = world_for(name, bool(kind)), controller(name), []
+def trials(env, make, scene, first):
+    """PART ensaios seguidos: se caiu e a distância média até o ponto pedido, em mm."""
+    (amount, kind), runs = SCENES[scene], []
     for seed in range(first, first + PART):
         rng = np.random.default_rng(seed)
         options = (toughest(seed, amount, kind) if kind
@@ -39,6 +38,11 @@ def run(job):
         log = episode(env, make, seed, **options)
         runs.append((bool(log["fell"]), 1000 * float(np.mean(np.hypot(log["ahead"], log["left"])))))
     return runs
+
+
+def run(job):
+    name, scene, first = job
+    return trials(world_for(name, bool(SCENES[scene][1])), controller(name), scene, first)
 
 
 def measure(names, first, count, workers=8, scenes=tuple(SCENES)):

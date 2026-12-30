@@ -17,6 +17,7 @@ const NEGATIVO: [f64; 3] = [255.0, 130.0, 70.0];
 const TORQUE_MAX: f64 = 0.025;
 /// Colunas de pontos de cada desenho. Todos têm 16 linhas de pontos, duas por letra.
 const ENTRADA_COLUNAS: usize = 19;
+const MEMORIA_COLUNAS: usize = 4;
 const CAMADA_COLUNAS: usize = 16;
 const PONTOS: usize = 16;
 const ACOES: [&str; 4] = ["torque comum", "giro", "pernas juntas", "pernas opostas"];
@@ -57,17 +58,20 @@ fn rede(e: &Estado, d: &Dentro) -> Vec<DrawText> {
     let mut tudo = Vec::new();
     let mut x = 0;
     let camadas = d.camadas.iter().map(|camada| ("256 neurônios", camada, CAMADA_COLUNAS));
-    for (nome, valores, colunas) in std::iter::once(("296 entradas", &d.entrada, ENTRADA_COLUNAS)).chain(camadas) {
+    let entradas = [("296 entradas", &d.entrada, ENTRADA_COLUNAS), ("GRU", &d.memoria, MEMORIA_COLUNAS)];
+    for (nome, valores, colunas) in entradas.into_iter().chain(camadas) {
         tudo.push(texto(x, 0, nome, FRACO));
         tudo.extend(pontos(x, 1, valores, colunas));
-        tudo.push(texto(x + colunas + 1, 4, "━▶", FRACO));
-        x += colunas + 4;
+        // As entradas e a memória chegam juntas à primeira camada
+        let seta = if colunas == ENTRADA_COLUNAS { " " } else { "━▶ " };
+        tudo.push(texto(x + colunas, 4, seta, FRACO));
+        x += colunas + seta.chars().count();
     }
     tudo.push(texto(x, 0, "4 ações", FRACO));
     for (i, (nome, valor)) in ACOES.iter().zip(e.acao).enumerate() {
-        tudo.push(texto(x, 1 + 2 * i, format!("{nome:<15}{valor:>+5.2} {}", barra(valor)), LARANJA));
+        tudo.push(texto(x, 1 + 2 * i, format!("{nome:<15}{valor:>+5.2}{}", barra(valor)), LARANJA));
     }
-    tudo.push(texto(0, 9, "entradas, de cima para baixo: agora, o último 1 s e o pedido à frente", FRACO));
+    tudo.push(texto(0, 9, "entradas, de cima para baixo: agora, o último 1 s e o pedido à frente  ·  GRU: a memória", FRACO));
     tudo.push(texto(0, 10, "verde: positivo  ·  laranja: negativo  ·  apagado: perto de zero", FRACO));
     tudo
 }
@@ -297,12 +301,19 @@ mod tests {
     #[test]
     fn cada_neuronio_tem_o_seu_ponto() {
         let mut e = exemplo("rede");
-        e.dentro = Some(Dentro { confere: false, entrada: vec![0; 296], camadas: vec![vec![0; 256]; 2], ..Dentro::default() });
+        e.dentro = Some(Dentro { confere: false, entrada: vec![0; 296], memoria: vec![0; 64], camadas: vec![vec![0; 256]; 2], ..Dentro::default() });
         let antes = desenha(&e);
         assert!(antes.last().expect("há desenho").text.starts_with('✖'));
         e.dentro.as_mut().expect("acabou de entrar").camadas[1][255] = 9;
         let mudou = desenha(&e).iter().zip(&antes).filter(|(a, b)| a.style != b.style).count();
         assert_eq!(mudou, 1);
+        e.dentro.as_mut().expect("continua lá").memoria[63] = 9;
+        let mudou = desenha(&e).iter().zip(&antes).filter(|(a, b)| a.style != b.style).count();
+        assert_eq!(mudou, 2);
+        let mut lugares: Vec<_> = antes.iter().map(|t| (t.y, t.x as usize, t.x as usize + t.text.chars().count())).collect();
+        lugares.sort_unstable();
+        assert!(lugares.windows(2).all(|p| p[0].0 != p[1].0 || p[0].2 <= p[1].1), "um texto cobre o outro");
+        assert!(lugares.iter().all(|l| l.2 <= 102), "não cabe na largura do quadro");
     }
 
     #[test]

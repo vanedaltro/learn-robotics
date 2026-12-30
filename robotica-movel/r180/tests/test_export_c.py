@@ -10,7 +10,7 @@ import numpy as np
 from sim.export_c import BOARD, FOLDER, OFFSET, TIMING, finalist, header, real_header
 from sim.quantize import forward, layers
 
-INPUTS = np.random.default_rng(0).normal(0, 1, (300, 296)).astype(np.float32)
+INPUTS = np.random.default_rng(0).normal(0, 1, (300, 360)).astype(np.float32)
 INPUTS[-1] = 10  # o limite da entrada: confere a saturação, mas não entra na escolha dos passos
 
 
@@ -20,7 +20,8 @@ class Net(ctypes.Structure):
 
 def compiled(net, folder):
     """Compila rede.c com esta rede e devolve as versões inteira e real como funções de Python."""
-    for path in (FOLDER / "rede.c", FOLDER / "rede.h", TIMING / "rede_real.c", TIMING / "rede_real.h"):
+    for path in (FOLDER / "rede.c", FOLDER / "rede.h", FOLDER / "inteiros.h",
+                 TIMING / "rede_real.c", TIMING / "rede_real.h"):
         shutil.copy(path, folder)
     (Path(folder) / "rede_dados.h").write_text(header(net))
     (Path(folder) / "rede_real_dados.h").write_text(real_header(net, INPUTS[:2]))

@@ -4,12 +4,12 @@ import unittest
 import mujoco as mj
 import numpy as np
 
-from sim.export_c import classic_header, finalist, header, robot_header
+from sim.export_c import headers
 from sim.parque import OBSTACLES, PIXELS, TOP, XS, YS, heights, paint, park_model, under
 from sim.pilotar import DECISION, PARK, WORLDS, Drive
 from sim.placa import Local
 
-from .test_hil import quiet
+from .test_hil import INPUTS, quiet
 
 
 class ParkTest(unittest.TestCase):
@@ -69,9 +69,7 @@ class CrossingTest(unittest.TestCase):
     """Só prova que o caminho funciona de ponta a ponta. Quem mede a rede são as provas."""
 
     def test_robot_crosses_the_first_ramp(self):
-        inputs = np.random.default_rng(0).normal(0, 1, (300, 296)).astype(np.float32)
-        board = Local({"rede_dados.h": header(finalist(inputs)), "controle_dados.h": robot_header(),
-                       "classicos_dados.h": classic_header()})
+        board = Local(headers(INPUTS))
         self.addCleanup(board.close)
         drive, places = Drive(board, PARK, fast=True), []
         self.addCleanup(drive.panel.line.close)
