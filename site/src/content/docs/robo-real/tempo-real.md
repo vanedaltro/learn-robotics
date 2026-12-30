@@ -172,7 +172,7 @@ O que este capítulo roda é só a simulação de uma fila em Python. Ela mostra
 
 No HIL clássico, o simulador anda no relógio da parede. Se a placa atrasa, o robô simulado cai, e você descobre. Dá trabalho: o computador também precisa cumprir prazo.
 
-No do R180, **o simulador espera a placa**. Ele manda as leituras, para o tempo, recebe o comando e só então anda mais um passo.
+No do R180, **o simulador espera a placa**. Ele manda as leituras, para o tempo, recebe o comando e só então anda mais um passo. A gente monta um desses em [A placa dirige o robô simulado](/robo-real/placa-no-simulador/).
 
 | | Simulador que espera | Em tempo real |
 |---|---|---|

@@ -376,4 +376,4 @@ No começo de `recebe`, com o instante como argumento: `if (agora - ultimo_ > 50
 
 </details>
 
-**Próximo:** [9.20 · CAN: a rede dos motores](/robo-real/can/)
+**Próximo:** [9.20 · R180 · A placa dirige o robô simulado](/robo-real/placa-no-simulador/)

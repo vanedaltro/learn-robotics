@@ -238,6 +238,7 @@
    "robo-real/pinos-e-barramentos",
    "robo-real/i2c-e-spi",
    "robo-real/mensagem-inteira",
+   "robo-real/placa-no-simulador",
    "robo-real/can",
    "robo-real/yolo-no-esp32",
    "robo-real/bateria-e-seguranca",

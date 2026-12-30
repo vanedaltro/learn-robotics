@@ -1,5 +1,5 @@
 ---
-title: "9.22 · Bateria, fusível e botão: ligar sem medo"
+title: "9.23 · Bateria, fusível e botão: ligar sem medo"
 description: "Uma bateria do tamanho de dois dedos despeja mais de 80 ampères em um curto. Como carregar, onde pôr o fusível e por que o botão de emergência não pode ser um programa."
 ---
 
@@ -295,4 +295,4 @@ Porque a medida vê o que interessa: se os motores têm energia. Ela percebe o b
 
 **Fontes:** [segurança de baterias, U.S. Fire Administration](https://www.usfa.fema.gov/prevention/home-fires/prevent-fires/batteries/) · [carga de íon de lítio, Battery University](https://www.batteryuniversity.com/article/bu-409-charging-lithium-ion/) · [fusível MINI, Littelfuse](https://www.littelfuse.com/assetdocs/littelfuse-datasheet-297-mini32v?assetguid=42c9dd21-a88e-4328-8e67-2f832444faf1) · [ISO 13850](https://www.iso.org/standard/59970.html).
 
-**Próximo:** [9.23 · Da simulação à bancada](/robo-real/identificar-e-validar/)
+**Próximo:** [9.24 · Da simulação à bancada](/robo-real/identificar-e-validar/)

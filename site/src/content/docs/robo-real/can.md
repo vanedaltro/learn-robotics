@@ -1,5 +1,5 @@
 ---
-title: "9.20 · CAN: a rede dos motores"
+title: "9.21 · CAN: a rede dos motores"
 description: "Doze motores, dois fios. O par trançado que ignora ruído, a disputa que ninguém perde, 8 bytes bem gastos e por que o cachorro robô tem uma rede por perna."
 ---
 
@@ -342,4 +342,4 @@ Usar um número ímpar de valores: divida por $2^{12}-2$ em vez de $2^{12}-1$. O
 
 </details>
 
-**Próximo:** [9.21 · YOLO no ESP32](/robo-real/yolo-no-esp32/)
+**Próximo:** [9.22 · YOLO no ESP32](/robo-real/yolo-no-esp32/)
