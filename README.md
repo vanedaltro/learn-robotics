@@ -2,7 +2,7 @@
 
 **Um curso aberto de robótica, em português do Brasil.** Começa em uma conta de fração e chega a uma rede neural que mantém um robô em pé. Tem conta à mão, animação 3D para mexer, simulação e código para a placa.
 
-### [Abrir o livro no navegador](https://vanedaltro.github.io/robotics_ros_mujoco_gazebo/)
+### [Abrir o livro no navegador](https://vanedaltro.github.io/learn-robotics/)
 
 Mais de 190 capítulos e mais de 300 cenas interativas. Não precisa instalar nada.
 
@@ -31,7 +31,7 @@ flowchart TB
 
 | Você quer | Vá para |
 |---|---|
-| aprender do começo, em ordem | [o livro](https://vanedaltro.github.io/robotics_ros_mujoco_gazebo/comece/) |
+| aprender do começo, em ordem | [o livro](https://vanedaltro.github.io/learn-robotics/comece/) |
 | ver a mesma conta em Python, C, C++, Go e Rust | [`episodios/`](#robótica-do-zero-15-episódios-com-um-braço) |
 | simular robôs com rodas e treinar uma política | [`robotica-movel/`](robotica-movel/README.md) |
 | gravar um programa no ESP32 | [`exemplos/`](#código-para-o-esp32) |
@@ -43,9 +43,9 @@ Quase todo capítulo começa com um robô fazendo besteira e uma pergunta. Depoi
 
 | | |
 |---|---|
-| [![Braço montado com elos e juntas](site/imagens/monte-um-robo.png)](https://vanedaltro.github.io/robotics_ros_mujoco_gazebo/bracos/monte-um-robo/)<br/>**Monte um robô** e veja os graus de liberdade | [![Caminho entre paredes achado pelo A*](site/imagens/a-estrela.png)](https://vanedaltro.github.io/robotics_ros_mujoco_gazebo/robos-moveis/planejamento/)<br/>**Ache o caminho** com o A* |
-| [![Robô em um mapa com os raios do sensor](site/imagens/robo-perdido.png)](https://vanedaltro.github.io/robotics_ros_mujoco_gazebo/estimacao/particulas/)<br/>**Ajude um robô perdido** a descobrir onde está | [![Peças do R180 separadas](site/imagens/r180-pecas.png)](https://vanedaltro.github.io/robotics_ros_mujoco_gazebo/r180/conheca-o-r180/)<br/>**Desmonte o R180** peça por peça |
-| [![Dois quadrúpedes andam sobre blocos](site/imagens/prova-do-quadrupede.png)](https://vanedaltro.github.io/robotics_ros_mujoco_gazebo/rl/quadrupede/)<br/>**Compare dois quadrúpedes** treinados de jeitos diferentes | [![Braço separa copos e caixas usando uma câmera](site/imagens/braco-arruma-a-mesa.png)](https://vanedaltro.github.io/robotics_ros_mujoco_gazebo/visao/projeto-braco-que-ve/)<br/>**Arrume a mesa** com um braço que vê |
+| [![Braço montado com elos e juntas](site/imagens/monte-um-robo.png)](https://vanedaltro.github.io/learn-robotics/bracos/monte-um-robo/)<br/>**Monte um robô** e veja os graus de liberdade | [![Caminho entre paredes achado pelo A*](site/imagens/a-estrela.png)](https://vanedaltro.github.io/learn-robotics/robos-moveis/planejamento/)<br/>**Ache o caminho** com o A* |
+| [![Robô em um mapa com os raios do sensor](site/imagens/robo-perdido.png)](https://vanedaltro.github.io/learn-robotics/estimacao/particulas/)<br/>**Ajude um robô perdido** a descobrir onde está | [![Peças do R180 separadas](site/imagens/r180-pecas.png)](https://vanedaltro.github.io/learn-robotics/r180/conheca-o-r180/)<br/>**Desmonte o R180** peça por peça |
+| [![Dois quadrúpedes andam sobre blocos](site/imagens/prova-do-quadrupede.png)](https://vanedaltro.github.io/learn-robotics/rl/quadrupede/)<br/>**Compare dois quadrúpedes** treinados de jeitos diferentes | [![Braço separa copos e caixas usando uma câmera](site/imagens/braco-arruma-a-mesa.png)](https://vanedaltro.github.io/learn-robotics/visao/projeto-braco-que-ve/)<br/>**Arrume a mesa** com um braço que vê |
 
 ### O caminho
 
@@ -69,19 +69,19 @@ flowchart TB
 
 | Parte | A pergunta que ela responde |
 |---|---|
-| [1 · Matemática do zero](https://vanedaltro.github.io/robotics_ros_mujoco_gazebo/matematica/) | Que contas descrevem um robô se mexendo? |
-| [2 · Física do movimento](https://vanedaltro.github.io/robotics_ros_mujoco_gazebo/fisica/) | Por que ele acelera, escorrega e para? |
-| [3 · Robôs móveis](https://vanedaltro.github.io/robotics_ros_mujoco_gazebo/robos-moveis/) | Girei as rodas. Onde fui parar? |
-| [4 · Braços, pernas e dinâmica](https://vanedaltro.github.io/robotics_ros_mujoco_gazebo/bracos/) | Que torque leva a ponta do braço até ali? |
-| [5 · Controle](https://vanedaltro.github.io/robotics_ros_mujoco_gazebo/controle/) | Como fazer o robô obedecer sem oscilar? |
-| [6 · Sensores e estimação](https://vanedaltro.github.io/robotics_ros_mujoco_gazebo/estimacao/) | Em qual sensor eu acredito, e quanto? |
-| [7 · R180](https://vanedaltro.github.io/robotics_ros_mujoco_gazebo/r180/) | Como juntar tudo em um robô que quer cair? |
-| [8 · Aprendizagem por reforço](https://vanedaltro.github.io/robotics_ros_mujoco_gazebo/rl/) | E se o robô aprender sozinho? |
-| [9 · Do modelo ao robô real](https://vanedaltro.github.io/robotics_ros_mujoco_gazebo/robo-real/) | Funcionou na simulação. E agora? |
-| [10 · Projetos](https://vanedaltro.github.io/robotics_ros_mujoco_gazebo/projetos/) | Consigo montar um do começo ao fim? |
-| [11 · Visão e manipulação](https://vanedaltro.github.io/robotics_ros_mujoco_gazebo/visao/) | Como o robô acha um objeto e pega? |
+| [1 · Matemática do zero](https://vanedaltro.github.io/learn-robotics/matematica/) | Que contas descrevem um robô se mexendo? |
+| [2 · Física do movimento](https://vanedaltro.github.io/learn-robotics/fisica/) | Por que ele acelera, escorrega e para? |
+| [3 · Robôs móveis](https://vanedaltro.github.io/learn-robotics/robos-moveis/) | Girei as rodas. Onde fui parar? |
+| [4 · Braços, pernas e dinâmica](https://vanedaltro.github.io/learn-robotics/bracos/) | Que torque leva a ponta do braço até ali? |
+| [5 · Controle](https://vanedaltro.github.io/learn-robotics/controle/) | Como fazer o robô obedecer sem oscilar? |
+| [6 · Sensores e estimação](https://vanedaltro.github.io/learn-robotics/estimacao/) | Em qual sensor eu acredito, e quanto? |
+| [7 · R180](https://vanedaltro.github.io/learn-robotics/r180/) | Como juntar tudo em um robô que quer cair? |
+| [8 · Aprendizagem por reforço](https://vanedaltro.github.io/learn-robotics/rl/) | E se o robô aprender sozinho? |
+| [9 · Do modelo ao robô real](https://vanedaltro.github.io/learn-robotics/robo-real/) | Funcionou na simulação. E agora? |
+| [10 · Projetos](https://vanedaltro.github.io/learn-robotics/projetos/) | Consigo montar um do começo ao fim? |
+| [11 · Visão e manipulação](https://vanedaltro.github.io/learn-robotics/visao/) | Como o robô acha um objeto e pega? |
 
-Há ainda três trilhas opcionais: [pernas e corpo inteiro](https://vanedaltro.github.io/robotics_ros_mujoco_gazebo/pernas-avancado/), [drones e aviões](https://vanedaltro.github.io/robotics_ros_mujoco_gazebo/voo/) e [aprofundamentos](https://vanedaltro.github.io/robotics_ros_mujoco_gazebo/aprofundamentos/). Travou em uma sigla? Use o [glossário](https://vanedaltro.github.io/robotics_ros_mujoco_gazebo/apendices/glossario/).
+Há ainda três trilhas opcionais: [pernas e corpo inteiro](https://vanedaltro.github.io/learn-robotics/pernas-avancado/), [drones e aviões](https://vanedaltro.github.io/learn-robotics/voo/) e [aprofundamentos](https://vanedaltro.github.io/learn-robotics/aprofundamentos/). Travou em uma sigla? Use o [glossário](https://vanedaltro.github.io/learn-robotics/apendices/glossario/).
 
 ### Por onde eu começo?
 
@@ -145,7 +145,7 @@ O roteiro completo está no [README da trilha](robotica-movel/README.md).
 | [`yolo-esp32`](exemplos/yolo-esp32/README.md) | acha pessoas com um YOLO de 8 bits, usando a câmera do computador | em um ESP32 de verdade |
 | [`robo-de-duas-rodas`](exemplos/robo-de-duas-rodas/README.md) | o robô do último projeto do livro: odometria, calibração com trena e proteção contra fio solto | teste no computador; compila para a placa |
 
-Antes de ligar uma bateria, leia [Bateria, fusível e botão](https://vanedaltro.github.io/robotics_ros_mujoco_gazebo/robo-real/bateria-e-seguranca/).
+Antes de ligar uma bateria, leia [Bateria, fusível e botão](https://vanedaltro.github.io/learn-robotics/robo-real/bateria-e-seguranca/).
 
 ## Rodar no seu computador
 
@@ -170,7 +170,7 @@ O script usa dados de referência e MuJoCo. Não pede ESP32, ROS 2 nem Gazebo, e
 
 **O R180**: siga [Instalar](robotica-movel/r180/README.md#instalar).
 
-**ROS 2 Jazzy e Gazebo Harmonic**: comece pelos episódios [1](episodios/01-elos-e-juntas/README.md#gazebo-harmonic--ros-2-jazzy) e [12](episodios/12-ros2-gazebo/README.md#integração-com-ros-2-jazzy-e-gazebo-harmonic). Os testes rodam em Ubuntu, sem janela, no [GitHub Actions](https://github.com/vanedaltro/robotics_ros_mujoco_gazebo/actions).
+**ROS 2 Jazzy e Gazebo Harmonic**: comece pelos episódios [1](episodios/01-elos-e-juntas/README.md#gazebo-harmonic--ros-2-jazzy) e [12](episodios/12-ros2-gazebo/README.md#integração-com-ros-2-jazzy-e-gazebo-harmonic). Os testes rodam em Ubuntu, sem janela, no [GitHub Actions](https://github.com/vanedaltro/learn-robotics/actions).
 
 ## O mapa das pastas
 

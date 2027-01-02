@@ -82,7 +82,7 @@ flowchart LR
   P --> S
 ```
 
-O `main.cpp` conhece pinos, relógio e filas. O `robo.hpp` não sabe que existe uma placa: entram contagens e tensões, sai o comando de cada motor. Por isso ele roda no seu computador contra um robô simulado, e o teste leva um piscar de olhos. Tudo está em [`exemplos/robo-de-duas-rodas`](https://github.com/vanedaltro/robotics_ros_mujoco_gazebo/tree/main/exemplos/robo-de-duas-rodas).
+O `main.cpp` conhece pinos, relógio e filas. O `robo.hpp` não sabe que existe uma placa: entram contagens e tensões, sai o comando de cada motor. Por isso ele roda no seu computador contra um robô simulado, e o teste leva um piscar de olhos. Tudo está em [`exemplos/robo-de-duas-rodas`](https://github.com/vanedaltro/learn-robotics/tree/main/exemplos/robo-de-duas-rodas).
 
 A odometria é a de sempre, com o rumo do meio do passo:
 

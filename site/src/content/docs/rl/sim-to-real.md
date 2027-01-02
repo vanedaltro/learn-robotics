@@ -136,7 +136,7 @@ Dois avisos que valem mais que a tabela:
 
 ## Quando o sorteio não salva
 
-Um resultado de outra bancada, também simulada, com um braço robótico em vez de um robô de rodas. O estudo está no repositório [robotics_ros_mujoco_gazebo](https://github.com/vanedaltro/robotics_ros_mujoco_gazebo), episódio 14. Ele testou uma grade de 150 ganhos de duas formas: em 16 mundos nominais e em 48 variados.
+Um resultado de outra bancada, também simulada, com um braço robótico em vez de um robô de rodas. O estudo está no repositório [learn-robotics](https://github.com/vanedaltro/learn-robotics), episódio 14. Ele testou uma grade de 150 ganhos de duas formas: em 16 mundos nominais e em 48 variados.
 
 | | Erro RMS no nominal | Erro RMS nos reservados | Sucessos nos reservados | Sucessos no estresse |
 | --- | --- | --- | --- | --- |

@@ -8,6 +8,6 @@ Também incluí um GIF em 3D para mostrar como θ, d, a e α entram na matriz de
 
 As versões em NumPy, Go e Rust passaram pelas mesmas sete poses. No MuJoCo, conferimos também a orientação.
 
-Artigo, GIF e código: https://github.com/vanedaltro/robotics_ros_mujoco_gazebo/blob/main/episodios/03-cinematica-direta/artigo.md
+Artigo, GIF e código: https://github.com/vanedaltro/learn-robotics/blob/main/episodios/03-cinematica-direta/artigo.md
 
 #Robotica #CinematicaDireta #Python #GoLang #RustLang #MuJoCo

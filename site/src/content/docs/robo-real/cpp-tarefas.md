@@ -477,7 +477,7 @@ Três linhas para olhar com calma:
 - **`if (pedido.rearmar) pedido = {};`** gasta o pedido. Sem isso, um único `r` rearmaria toda falha que viesse depois.
 - **`avisos == 1`** faz a conta certa ser recusada quando ela chega na hora errada. O [próximo capítulo](/robo-real/microcontrolador/) é todo sobre isso.
 
-Tudo está pronto em [`exemplos/cpp-esp32`](https://github.com/vanedaltro/robotics_ros_mujoco_gazebo/tree/main/exemplos/cpp-esp32), com o teste do computador e o projeto do PlatformIO.
+Tudo está pronto em [`exemplos/cpp-esp32`](https://github.com/vanedaltro/learn-robotics/tree/main/exemplos/cpp-esp32), com o teste do computador e o projeto do PlatformIO.
 
 ## Onde isso falha
 

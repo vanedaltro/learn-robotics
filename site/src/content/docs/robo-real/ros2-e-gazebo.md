@@ -438,7 +438,7 @@ Antes de ligar este nó num robô de verdade: rodas no ar, velocidade máxima ba
 
 :::
 
-**Para consultar:** [Documentação do ROS 2 Jazzy](https://docs.ros.org/en/jazzy/) · [Documentação do Gazebo Harmonic](https://gazebosim.org/docs/harmonic/) · [ros\_gz](https://github.com/gazebosim/ros_gz/tree/jazzy). Como leitura complementar, com mais robôs em ROS, MuJoCo e Gazebo: [robotics\_ros\_mujoco\_gazebo](https://github.com/vanedaltro/robotics_ros_mujoco_gazebo).
+**Para consultar:** [Documentação do ROS 2 Jazzy](https://docs.ros.org/en/jazzy/) · [Documentação do Gazebo Harmonic](https://gazebosim.org/docs/harmonic/) · [ros\_gz](https://github.com/gazebosim/ros_gz/tree/jazzy). Como leitura complementar, com mais robôs em ROS, MuJoCo e Gazebo: [learn-robotics](https://github.com/vanedaltro/learn-robotics).
 
 ## Treino rápido
 

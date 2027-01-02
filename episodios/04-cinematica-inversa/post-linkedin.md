@@ -6,6 +6,6 @@ Neste episódio, faço a conta à mão com a lei dos cossenos e atan2. Um GIF mo
 
 Os exemplos em Python, Go e Rust passaram nos mesmos oito alvos. No MuJoCo, conferi a posição da ponta para cada pose encontrada.
 
-Artigo, GIF e código: https://github.com/vanedaltro/robotics_ros_mujoco_gazebo/blob/main/episodios/04-cinematica-inversa/artigo.md
+Artigo, GIF e código: https://github.com/vanedaltro/learn-robotics/blob/main/episodios/04-cinematica-inversa/artigo.md
 
 #Robotica #CinematicaInversa #Python #GoLang #RustLang #MuJoCo

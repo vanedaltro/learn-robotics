@@ -35,7 +35,7 @@ export default defineConfig({
       title: 'Robótica em movimento',
       description: 'Curso completo de robótica em português: da álgebra ao Reinforcement Learning, com animações interativas.',
       locales: { root: { label: 'Português', lang: 'pt-BR' } },
-      social: [{ icon: 'github', label: 'Repositório', href: 'https://github.com/vanedaltro/robotics_ros_mujoco_gazebo' }],
+      social: [{ icon: 'github', label: 'Repositório', href: 'https://github.com/vanedaltro/learn-robotics' }],
       customCss: [
         '@fontsource-variable/bricolage-grotesque', '@fontsource/atkinson-hyperlegible/400.css',
         '@fontsource/atkinson-hyperlegible/400-italic.css', '@fontsource/atkinson-hyperlegible/700.css',

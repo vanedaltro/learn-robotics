@@ -56,7 +56,7 @@ source /opt/ros/jazzy/setup.bash
 python3 scripts/verificar-gazebo.py 01
 ```
 
-Consulte o [resultado no GitHub Actions](https://github.com/vanedaltro/robotics_ros_mujoco_gazebo/actions/workflows/gazebo.yml) para a validação ao vivo.
+Consulte o [resultado no GitHub Actions](https://github.com/vanedaltro/learn-robotics/actions/workflows/gazebo.yml) para a validação ao vivo.
 
 
 Use [a instalação oficial do par Jazzy/Harmonic](https://gazebosim.org/docs/harmonic/ros_installation/) em Ubuntu 24.04, incluindo `ros_gz_bridge`. Em três terminais abertos neste diretório:

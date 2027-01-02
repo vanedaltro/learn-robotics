@@ -7,6 +7,6 @@ No MuJoCo, repetimos a pergunta com torque nas rodas: o PD terminou 57,42 cm à 
 No artigo eu mostro a conta de uma perna de dois elos, como montar A e B e o que o LQR faz na prática. O laboratório tem Python, C, C++, Rust e Go.
 
 Artigo: inserir link depois da publicação.
-Código: https://github.com/vanedaltro/robotics_ros_mujoco_gazebo/tree/robotica-movel-ep07/robotica-movel/07-equilibrio-rodas
+Código: https://github.com/vanedaltro/learn-robotics/tree/robotica-movel-ep07/robotica-movel/07-equilibrio-rodas
 
 #Robótica #EngenhariaDeControle #LQR #MuJoCo #Gazebo

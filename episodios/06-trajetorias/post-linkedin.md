@@ -6,6 +6,6 @@ No artigo, derivo os dois relógios na mão, mostro por que interpolar as juntas
 
 Python, Go e Rust conferiram as dez referências de tempo, e o MuJoCo confirmou a geometria dos dois caminhos em 202 poses.
 
-Artigo, GIF e código: https://github.com/vanedaltro/robotics_ros_mujoco_gazebo/blob/main/episodios/06-trajetorias/artigo.md
+Artigo, GIF e código: https://github.com/vanedaltro/learn-robotics/blob/main/episodios/06-trajetorias/artigo.md
 
 #Robotica #Trajetorias #Cinematica #Python #GoLang #RustLang #MuJoCo

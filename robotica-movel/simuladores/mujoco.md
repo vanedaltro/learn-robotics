@@ -21,4 +21,4 @@ Executado também em Linux, MuJoCo 4.2.0, CPU. A pose mundial vem do simulador. 
 
 O bípede mantém as pernas em uma configuração nominal: não modela marcha, salto, mudança ativa de altura ou estabilidade em 3D. Os testes não são comparações com hardware nem entre políticas de RL. Para regenerar as capturas no Linux com EGL: `python -m pip install Pillow` e `MUJOCO_GL=egl python capturar.py`.
 
-O [Gazebo está sendo validado separadamente](https://github.com/vanedaltro/robotics_ros_mujoco_gazebo/pull/1).
+O [Gazebo está sendo validado separadamente](https://github.com/vanedaltro/learn-robotics/pull/1).

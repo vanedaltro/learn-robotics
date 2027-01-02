@@ -8,7 +8,7 @@ O detalhe que me fez gostar deste laboratório: na mesma pose, a aproximação d
 
 O código está em Python/NumPy, Go e Rust, com validação no MuJoCo e um GIF que mostra os ângulos mudando.
 
-Artigo com o cálculo: https://github.com/vanedaltro/robotics_ros_mujoco_gazebo/blob/main/episodios/10-5-espaco-de-estado/artigo.md
-Código e instruções: https://github.com/vanedaltro/robotics_ros_mujoco_gazebo/tree/main/episodios/10-5-espaco-de-estado
+Artigo com o cálculo: https://github.com/vanedaltro/learn-robotics/blob/main/episodios/10-5-espaco-de-estado/artigo.md
+Código e instruções: https://github.com/vanedaltro/learn-robotics/tree/main/episodios/10-5-espaco-de-estado
 
 #Robotica #Controle #StateSpace #MuJoCo #Python

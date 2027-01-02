@@ -4,6 +4,6 @@ No capítulo, faço a conta de Kalman à mão: prevejo posição e velocidade, c
 
 No exemplo sintético, KF e EKF ficaram praticamente empatados em erro de posição. Para um encoder que já fornece ângulo, eu começaria pelo KF simples. O EKF passa a fazer sentido quando o próprio sensor mede uma função não linear do estado.
 
-Diagrama animado e código em Python, Go, Rust e C: https://github.com/vanedaltro/robotics_ros_mujoco_gazebo/tree/main/episodios/08-5-kalman
+Diagrama animado e código em Python, Go, Rust e C: https://github.com/vanedaltro/learn-robotics/tree/main/episodios/08-5-kalman
 
 #Robotica #KalmanFilter #EKF #Sensores #Python #RustLang #GoLang #Embedded

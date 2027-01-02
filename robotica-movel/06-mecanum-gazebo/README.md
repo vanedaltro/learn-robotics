@@ -7,7 +7,7 @@ cima. Os centros das rodas ficam em x = ±0,16 m, y = ±0,15 m. O centro de cada
 rolete está a 0,046 m do eixo da roda e seu raio é 0,004 m, para raio nominal
 de 0,050 m. O contato entre roletes e piso ainda depende das geometrias discretas.
 
-O SDF inicial do [rascunho #7](https://github.com/vanedaltro/robotics_ros_mujoco_gazebo/pull/7)
+O SDF inicial do [rascunho #7](https://github.com/vanedaltro/learn-robotics/pull/7)
 tinha a inclinação de roletes espelhada relativa à matriz deste episódio.
 Agora o segmento mais baixo de cada roda em repouso apresenta sinal de
 inclinação em x/y de -, +, +, - na ordem FL, FR, RL, RR
@@ -56,11 +56,11 @@ são resultados de simulação, não um teste em hardware.
 | Lateral | −1,82 | +34,85 | −0,19 | Passou |
 | Giro | −0,0024 | +0,0001 | +38,21 | Passou |
 
-[Execução no GitHub Actions e telemetria](https://github.com/vanedaltro/robotics_ros_mujoco_gazebo/actions/runs/50109638821).
+[Execução no GitHub Actions e telemetria](https://github.com/vanedaltro/learn-robotics/actions/runs/50109638821).
 
 ![Câmera do Gazebo: reta, deslocamento lateral e giro, lado a lado](ep06-gazebo-replay.gif)
 
-Na câmera, a guia azul indica +x e a verde, +y. [Execução da câmera e arquivos originais](https://github.com/vanedaltro/robotics_ros_mujoco_gazebo/actions/runs/50112046341).
+Na câmera, a guia azul indica +x e a verde, +y. [Execução da câmera e arquivos originais](https://github.com/vanedaltro/learn-robotics/actions/runs/50112046341).
 
 [Captura original do ensaio lateral](ep06-gazebo-lateral.png).
 

@@ -99,7 +99,7 @@ O LQR se afastou no máximo 3,20 cm da origem antes de voltar. Nenhum dos dois c
 
 ![Câmera real do Gazebo: PD avança além da linha amarela; LQR volta para perto dela](../07-equilibrio-gazebo/gazebo-ep07-pd-lqr.gif)
 
-[Execução da física e telemetria](https://github.com/vanedaltro/robotics_ros_mujoco_gazebo/actions/runs/50218936132) · [Execução da câmera e MP4](https://github.com/vanedaltro/robotics_ros_mujoco_gazebo/actions/runs/50218936128).
+[Execução da física e telemetria](https://github.com/vanedaltro/learn-robotics/actions/runs/50218936132) · [Execução da câmera e MP4](https://github.com/vanedaltro/learn-robotics/actions/runs/50218936128).
 
 ## 7. Conclusão
 
