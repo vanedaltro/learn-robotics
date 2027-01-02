@@ -64,7 +64,7 @@ Este watchdog de amostras só funciona enquanto a tarefa que calcula e aplica a 
 
 **Conclusão:** eu levaria para o ESP32 primeiro o cálculo, a validação da amostra e os testes repetíveis. Só depois de medir sinal e atraso na placa passaria para encoder e acionamento. O insight do laboratório é bem concreto: **o LED apagou no replay no prazo esperado, enquanto o braço da simulação mudou de posição sem sustentação.**
 
-- [Código e passo a passo da bancada](https://github.com/vanedaltro/robotics_ros_mujoco_gazebo/tree/main/episodios/13-esp32-pwm-watchdog)
+- [Código e passo a passo da bancada](https://github.com/vanedaltro/learn-robotics/tree/main/episodios/13-esp32-pwm-watchdog)
 - [Espressif: LEDC no ESP32](https://docs.espressif.com/projects/esp-idf/en/release-v5.5/esp32/api-reference/peripherals/ledc.html)
 - [Espressif: relógio monotônico ESP Timer](https://docs.espressif.com/projects/esp-idf/en/release-v5.5/esp32/api-reference/system/esp_timer.html)
 - [Episódio 12: ROS 2 e Gazebo](https://www.linkedin.com/pulse/rob%C3%B3tica-do-zero-12-ros-2-e-gazebo-sensor-ao-motor-santos-daltro-jcdnf/)

@@ -6,6 +6,6 @@ No episódio, cada junta vira uma coluna da matriz. Faço a conta para um giro d
 
 NumPy, Go e Rust conferiram oito poses por diferenças finitas. No MuJoCo, comparei também com o Jacobiano calculado pelo simulador.
 
-Artigo, GIF e código: https://github.com/vanedaltro/robotics_ros_mujoco_gazebo/blob/main/episodios/05-jacobiano/artigo.md
+Artigo, GIF e código: https://github.com/vanedaltro/learn-robotics/blob/main/episodios/05-jacobiano/artigo.md
 
 #Robotica #Jacobiano #Cinematica #Python #GoLang #RustLang #MuJoCo

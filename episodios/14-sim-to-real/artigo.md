@@ -64,6 +64,6 @@ Sucesso significa ficar dentro de **±5° durante os 30 passos finais**, não ap
 
 **Conclusão:** variar a dinâmica no ajuste ajudou a depender menos do mundo ideal. O preço foi mais erro no nominal, e o limite físico continuou existindo. Antes de levar o programa ao ESP32 e autorizar movimento, eu mediria inércia, atraso e torque disponível, ajustaria as faixas com essas medidas e definiria critérios de teste antes de ligar a malha. Aqui nenhuma transferência para robô real foi executada.
 
-- [Código, diagramas, animação e testes](https://github.com/vanedaltro/robotics_ros_mujoco_gazebo/tree/main/episodios/14-sim-to-real)
+- [Código, diagramas, animação e testes](https://github.com/vanedaltro/learn-robotics/tree/main/episodios/14-sim-to-real)
 - [Peng et al., Sim-to-Real Transfer of Robotic Control with Dynamics Randomization](https://arxiv.org/abs/1710.06537)
 - [Documentação de modelagem do MuJoCo](https://mujoco.readthedocs.io/en/latest/modeling.html)

@@ -5,6 +5,6 @@ No episódio 5 de Robótica Móvel do Zero, desenhei o triângulo que a direçã
 O vídeo compara o mesmo carro em reta e em curva. A conta prevê uma curva de 33,08° em 3 segundos. No MuJoCo, o carro virou 31,45°. No artigo eu mostro de onde saem os números, como a geometria vira código e onde entram as matrizes A, B, C e D.
 
 Artigo: [inserir link após publicação]
-Código e laboratório: https://github.com/vanedaltro/robotics_ros_mujoco_gazebo/tree/robotica-movel-ep05/robotica-movel/05-ackermann
+Código e laboratório: https://github.com/vanedaltro/learn-robotics/tree/robotica-movel-ep05/robotica-movel/05-ackermann
 
 #Robótica #EngenhariaDeControle #MuJoCo

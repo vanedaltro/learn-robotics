@@ -249,7 +249,7 @@ _A IMU travou, e a placa cortou os motores em 40 ms. Leonardo Araujo dos Santos,
 
 Vale testar assim, um por um: sensor travado, cabo arrancado no meio da rampa, placa reiniciada, mensagem repetida. As regras do corte estão em [quem desliga os motores](/rl/robo-realista/#quem-desliga-os-motores). E achar um erro aqui custa apertar "recomeçar".
 
-O código inteiro, em C, com o painel e o parque de obstáculos, está em [`robotica-movel/r180/firmware`](https://github.com/vanedaltro/robotics_ros_mujoco_gazebo/tree/main/robotica-movel/r180/firmware).
+O código inteiro, em C, com o painel e o parque de obstáculos, está em [`robotica-movel/r180/firmware`](https://github.com/vanedaltro/learn-robotics/tree/main/robotica-movel/r180/firmware).
 
 ## Onde isso falha
 

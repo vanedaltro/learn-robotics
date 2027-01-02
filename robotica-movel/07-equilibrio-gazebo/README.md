@@ -43,7 +43,7 @@ e R = 5. O ganho é para **torque**, não o LQR em m/s² do laboratório analít
 terminou a 81,20°, e o teste rejeitou o ensaio. A segunda rodada usa
 **τ = 3θ + 0,30θ̇**, os mesmos ganhos angulares do laboratório MuJoCo, sem
 acrescentar posição ou velocidade à realimentação. A checagem do resultado
-continua a mesma. Veja a [primeira execução e seus CSVs](https://github.com/vanedaltro/robotics_ros_mujoco_gazebo/actions/runs/50218531033).
+continua a mesma. Veja a [primeira execução e seus CSVs](https://github.com/vanedaltro/learn-robotics/actions/runs/50218531033).
 
 ```bash
 # Opcional para refazer o projeto dos ganhos:
@@ -108,4 +108,4 @@ a câmera registrou 76 quadros distintos por controlador em uma execução separ
 
 ![Gravação da câmera do Gazebo, com a linha amarela marcando a origem](gazebo-ep07-pd-lqr.gif)
 
-[Execução da física](https://github.com/vanedaltro/robotics_ros_mujoco_gazebo/actions/runs/50218936132) · [Execução da câmera e MP4](https://github.com/vanedaltro/robotics_ros_mujoco_gazebo/actions/runs/50218936128).
+[Execução da física](https://github.com/vanedaltro/learn-robotics/actions/runs/50218936132) · [Execução da câmera e MP4](https://github.com/vanedaltro/learn-robotics/actions/runs/50218936128).

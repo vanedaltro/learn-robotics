@@ -364,7 +364,7 @@ Na rampa e na lombada, a rede **perde do LQR**. Na rampa são 2 a 4 robôs contr
 
 O placar honesto: a rede ganha em posição e em corpo reto, empata no empurrão de lado, empata com o LQR nos robôs muito diferentes e, nestes 50 robôs, perde para ele na rampa e na lombada. (A próxima seção repete com 300: a derrota na rampa fica, a da lombada some.) Com o que eu tinha naquele dia, um robô de rampa levaria o LQR.
 
-O código está em `sim/imu_env.py`, `sim/imu_teacher.py` e `sim/imu_train.py`, na [pasta do R180](https://github.com/vanedaltro/robotics_ros_mujoco_gazebo/tree/main/robotica-movel/r180).
+O código está em `sim/imu_env.py`, `sim/imu_teacher.py` e `sim/imu_train.py`, na [pasta do R180](https://github.com/vanedaltro/learn-robotics/tree/main/robotica-movel/r180).
 
 ## Estude pela lista de questões erradas
 

@@ -7,6 +7,6 @@ O Gazebo também confirmou os três sentidos com a montagem corrigida. No teste 
 No artigo, eu mostro como tirar os sinais da matriz à mão, por que quatro encoders dão só três movimentos independentes e o que acontece quando um motor chega no limite.
 
 Artigo: (link após publicação)
-Código: https://github.com/vanedaltro/robotics_ros_mujoco_gazebo/tree/robotica-movel-ep06/robotica-movel/06-mecanum
+Código: https://github.com/vanedaltro/learn-robotics/tree/robotica-movel-ep06/robotica-movel/06-mecanum
 
 #Robótica #Mecanum #EngenhariaDeControle #MuJoCo #Gazebo

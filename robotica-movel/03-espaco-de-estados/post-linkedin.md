@@ -7,6 +7,6 @@ Com anti-windup, o tempo de acomodação nessa mesma bancada caiu de 10,89 s par
 No artigo eu mostro como tirar A, B, C e D das forças do carrinho e faço os dois primeiros passos à mão. Tem animação e código em Python, C, C++, Rust e Go. A bancada é de um eixo: o teste não mede aderência do pneu.
 
 Artigo: inserir o link após publicação.
-Código: https://github.com/vanedaltro/robotics_ros_mujoco_gazebo/tree/robotica-movel-ep03/robotica-movel/03-espaco-de-estados
+Código: https://github.com/vanedaltro/learn-robotics/tree/robotica-movel-ep03/robotica-movel/03-espaco-de-estados
 
 #Robótica #Controle #MuJoCo #Python #Engenharia

@@ -76,7 +76,7 @@ São esquemas animados, não capturas de simulação.
 
 - [Direção Ackermann](05-ackermann/): 90 verificações em cinco linguagens; reta e curvas no MuJoCo e roteiro headless do Gazebo.
 
-- [Forças e movimento](01-forcas-e-movimento/): quatro casos iguais em Python, C, C++, Rust e Go; MuJoCo validado para o sistema reduzido com junta prismática. No [Gazebo reduzido](https://github.com/vanedaltro/robotics_ros_mujoco_gazebo/actions/runs/49941783543/job/153931434831), velocidade de 1,9958 m/s em regime para 2,0000 m/s previstos; não testa a resposta de 1 s.
+- [Forças e movimento](01-forcas-e-movimento/): quatro casos iguais em Python, C, C++, Rust e Go; MuJoCo validado para o sistema reduzido com junta prismática. No [Gazebo reduzido](https://github.com/vanedaltro/learn-robotics/actions/runs/49941783543/job/153931434831), velocidade de 1,9958 m/s em regime para 2,0000 m/s previstos; não testa a resposta de 1 s.
 - [Cinemática das três bases com rodas](cinematica/): dez casos de referência executados em cada uma das cinco linguagens. Esses testes são matemáticos, não medições de contato.
 
 - [Mecânica e controle](mecanica-controle/): carga nos eixos, Euler e comparação de controladores, com paridade nas cinco linguagens.
@@ -84,6 +84,6 @@ São esquemas animados, não capturas de simulação.
 
 - [Quatro modelos verificados no MuJoCo, com capturas](simuladores/mujoco.md). As capturas são do MuJoCo.
 
-- [Gazebo Harmonic, base diferencial](https://github.com/vanedaltro/robotics_ros_mujoco_gazebo/actions/runs/49941229603/job/153929497652): pose independente publicada pelo mundo; 0,1503 m/s medidos para 0,150 m/s comandados em linha reta. Os outros cenários de Gazebo ainda não constam como validados.
+- [Gazebo Harmonic, base diferencial](https://github.com/vanedaltro/learn-robotics/actions/runs/49941229603/job/153929497652): pose independente publicada pelo mundo; 0,1503 m/s medidos para 0,150 m/s comandados em linha reta. Os outros cenários de Gazebo ainda não constam como validados.
 
 Os textos acima podem ser lidos na ordem. Resultados de simulação física, limitações e tolerâncias ficam no laboratório correspondente.

@@ -10,6 +10,6 @@ São seis testes e um replay que bate em Python, C, Go e Rust. A etapa seguinte 
 
 No artigo, deixei a conta, os diagramas e o GIF com o passo a passo.
 
-Código: https://github.com/vanedaltro/robotics_ros_mujoco_gazebo/tree/main/episodios/13-esp32-pwm-watchdog
+Código: https://github.com/vanedaltro/learn-robotics/tree/main/episodios/13-esp32-pwm-watchdog
 
 #Robótica #ESP32 #MuJoCo #Gymnasium #SistemasEmbarcados

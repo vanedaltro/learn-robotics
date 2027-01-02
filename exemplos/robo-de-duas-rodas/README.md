@@ -1,8 +1,8 @@
 # Robô de duas rodas com ESP32
 
-O programa do projeto [10.7 · Monte o seu robô de verdade](https://vanedaltro.github.io/robotics_ros_mujoco_gazebo/projetos/projeto-robo-de-verdade/): PI de velocidade em cada roda, odometria, três missões, máquina de estados e proteção contra encoder solto, fio trocado, bateria fraca e botão de emergência.
+O programa do projeto [10.7 · Monte o seu robô de verdade](https://vanedaltro.github.io/learn-robotics/projetos/projeto-robo-de-verdade/): PI de velocidade em cada roda, odometria, três missões, máquina de estados e proteção contra encoder solto, fio trocado, bateria fraca e botão de emergência.
 
-Leia antes o capítulo [9.22 · Bateria, fusível e botão](https://vanedaltro.github.io/robotics_ros_mujoco_gazebo/robo-real/bateria-e-seguranca/).
+Leia antes o capítulo [9.22 · Bateria, fusível e botão](https://vanedaltro.github.io/learn-robotics/robo-real/bateria-e-seguranca/).
 
 ## Testar no computador, sem placa
 

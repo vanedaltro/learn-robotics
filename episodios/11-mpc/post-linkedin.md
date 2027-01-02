@@ -6,6 +6,6 @@ Também comparei o MPC com PID e compensação de gravidade no mesmo braço do M
 
 Tem conta à mão, diagramas, um GIF do replanejamento e código em Python, Go e Rust.
 
-Artigo e laboratório: https://github.com/vanedaltro/robotics_ros_mujoco_gazebo/tree/main/episodios/11-mpc
+Artigo e laboratório: https://github.com/vanedaltro/learn-robotics/tree/main/episodios/11-mpc
 
 #Robotica #MPC #Controle #MuJoCo #Python

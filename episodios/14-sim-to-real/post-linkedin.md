@@ -6,6 +6,6 @@ No laboratório, ajustei um controlador no braço ideal e outro variando carga, 
 
 O artigo mostra a conta, um GIF com os braços lado a lado e como planejar a transferência para uma bancada real. O estudo foi feito em simulação; nenhum robô físico foi testado.
 
-Código em Python, Rust, Go e C: https://github.com/vanedaltro/robotics_ros_mujoco_gazebo/tree/main/episodios/14-sim-to-real
+Código em Python, Rust, Go e C: https://github.com/vanedaltro/learn-robotics/tree/main/episodios/14-sim-to-real
 
 #Robótica #SimToReal #MuJoCo #Controle #Engenharia

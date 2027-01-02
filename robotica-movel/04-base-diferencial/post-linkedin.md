@@ -7,6 +7,6 @@ Olhar só para o alvo não diz onde a diferença apareceu. Primeiro comparei o c
 Tem animação de reta, giro e curva, a conta da matriz e código em Python, C, C++, Rust e Go. O laboratório é de simulação, não de hardware.
 
 Artigo: inserir o link após publicação.
-Código: https://github.com/vanedaltro/robotics_ros_mujoco_gazebo/tree/robotica-movel-ep04/robotica-movel/04-base-diferencial
+Código: https://github.com/vanedaltro/learn-robotics/tree/robotica-movel-ep04/robotica-movel/04-base-diferencial
 
 #Robótica #Odometria #MuJoCo #RobóticaMóvel #Engenharia

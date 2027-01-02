@@ -6,6 +6,6 @@ No artigo, faço a conta à mão, separo inércia, termos de velocidade e gravid
 
 Python, Go e Rust conferiram seis casos. No MuJoCo, verifiquei torque e aceleração em 202 amostras do modelo.
 
-Artigo, GIF e código: https://github.com/vanedaltro/robotics_ros_mujoco_gazebo/blob/main/episodios/07-dinamica-torque/artigo.md
+Artigo, GIF e código: https://github.com/vanedaltro/learn-robotics/blob/main/episodios/07-dinamica-torque/artigo.md
 
 #Robotica #Dinamica #Torque #Python #GoLang #RustLang #MuJoCo

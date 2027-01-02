@@ -6,6 +6,6 @@ No MuJoCo, o MPC discreto teve erro angular médio menor: 8,23° contra 9,77°. 
 
 O artigo traz um GIF dos dois braços, a diferença entre terminated e truncated e os cuidados para comparar uma futura política de Reinforcement Learning com os controladores clássicos. O teste foi em simulação; ainda não houve treino de uma política nem teste em um robô físico.
 
-Código: https://github.com/vanedaltro/robotics_ros_mujoco_gazebo/tree/main/episodios/15-ponte-para-rl
+Código: https://github.com/vanedaltro/learn-robotics/tree/main/episodios/15-ponte-para-rl
 
 #Robótica #ReinforcementLearning #Gymnasium #MuJoCo #Controle

@@ -276,11 +276,11 @@ Foi de 2,7 para **4,6 fotos por segundo**. O preço é atraso: cada caixa chega 
 
 ## Rode na sua placa
 
-O código completo está em [`exemplos/yolo-esp32`](https://github.com/vanedaltro/robotics_ros_mujoco_gazebo/tree/main/exemplos/yolo-esp32), com os pesos prontos. Você não precisa treinar nada. Atenção: gravar **substitui** o programa que está na placa.
+O código completo está em [`exemplos/yolo-esp32`](https://github.com/vanedaltro/learn-robotics/tree/main/exemplos/yolo-esp32), com os pesos prontos. Você não precisa treinar nada. Atenção: gravar **substitui** o programa que está na placa.
 
 ```bash
-git clone https://github.com/vanedaltro/robotics_ros_mujoco_gazebo
-cd robotics_ros_mujoco_gazebo/exemplos/yolo-esp32
+git clone https://github.com/vanedaltro/learn-robotics
+cd learn-robotics/exemplos/yolo-esp32
 python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 pio run -d placa -t upload

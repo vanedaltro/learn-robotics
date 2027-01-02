@@ -6,6 +6,6 @@ A parte mais importante do laboratório foi interromper as leituras. No replay e
 
 O artigo tem a conta do torque à mão, diagramas, uma animação e um replay testado em Python, Go e Rust. A configuração de ROS 2 e Gazebo está no GitHub como roteiro; os números vieram do MuJoCo, não de uma execução com ROS.
 
-https://github.com/vanedaltro/robotics_ros_mujoco_gazebo/tree/main/episodios/12-ros2-gazebo
+https://github.com/vanedaltro/learn-robotics/tree/main/episodios/12-ros2-gazebo
 
 #Robotica #ROS2 #Gazebo #MuJoCo #Controle
